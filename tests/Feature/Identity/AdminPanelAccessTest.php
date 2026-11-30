@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Identity;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Identity\Enums\UserRole;
+use Tests\TestCase;
+
+final class AdminPanelAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_super_admin_can_access_admin_panel_dashboard(): void
+    {
+        $user = User::factory()->superAdmin()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk();
+    }
+
+    public function test_admin_can_access_admin_panel_dashboard(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk();
+    }
+
+    public function test_employee_cannot_access_admin_panel_dashboard(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Employee]);
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertForbidden();
+    }
+
+    public function test_guest_is_redirected_to_admin_login(): void
+    {
+        $this->get('/admin')
+            ->assertRedirect('/admin/login');
+    }
+}
