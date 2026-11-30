@@ -10,8 +10,10 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
 
 #[Fillable(['name', 'email', 'password', 'role', 'email_verified_at'])]
@@ -33,6 +35,21 @@ class User extends Authenticatable implements FilamentUser
             : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
 
         return $role?->isAdmin() ?? false;
+    }
+
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class);
+    }
+
+    public function redirectPath(): string
+    {
+        $rawRole = $this->getAttribute('role');
+        $role = $rawRole instanceof UserRole
+            ? $rawRole
+            : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
+
+        return $role === UserRole::Employee ? route('leave-requests.create') : '/admin';
     }
 
     /**

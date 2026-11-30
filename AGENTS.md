@@ -4,9 +4,9 @@ Instructions for AI coding agents working in this repository. Read this file ful
 
 ## 1. Project overview
 
-An HRIS for Kreasi Advertising (digital printing and out-of-home advertising company, Indonesia). Employees submit requests (annual leave, sick, marriage, maternity, etc.); line managers and HR approve; the company keeps an auditable record. A small AI layer is planned (policy assistant, natural-language request filling).
+An HRIS for Kreasi Advertising (digital printing and out-of-home advertising company, Indonesia). Employees submit requests (annual leave, sick, marriage, maternity, etc.); the direct approver, admin, or super admin decides; the company keeps an auditable record. AI chat pre-fill is P1; the policy assistant is P2.
 
-- Architecture: **Laravel modular monolith** (one app, one database, one deployment).
+- Architecture: **Laravel modular monolith** (one app, one database, one deployment) with six modules: Identity, Employee, Leave, Notification, Document, Ai.
 - UI language: **Indonesian**. Code, comments, commit messages, and identifiers: **English**.
 - Domain terms stay Indonesian where they are the official term (see Glossary).
 
@@ -15,8 +15,9 @@ An HRIS for Kreasi Advertising (digital printing and out-of-home advertising com
 - PHP and Laravel: use the versions already in `composer.json`. Do not upgrade major versions unless asked.
 - Testing: **Pest**. Formatting: **Laravel Pint**. Static analysis: **Larastan (PHPStan)**.
 - Queue and notifications: Laravel Queue + Notifications.
-- Authorization: Laravel Policies; roles/permissions via `spatie/laravel-permission` (confirm before adding the package).
-- **To be confirmed by the owner — do not choose on your own:** database engine (MySQL vs PostgreSQL), frontend approach (Blade + Livewire, Filament for the HR admin panel, or other), hosting, AI provider. If a task depends on one of these, ask.
+- Authorization: Laravel Policies with roles from `Modules\Identity\Enums\UserRole` (`super_admin`, `admin`, `employee`). Do not add `spatie/laravel-permission`.
+- Confirmed stack: MySQL, Filament 5 for the admin panel, Livewire for the employee portal, shared hosting, queue driver `database`, cron for `schedule:run` and `queue:work`, polling for in-app notifications. No Redis, Horizon, Reverb, or long-running processes.
+- AI provider is not chosen for v1. AI chat pre-fill is P1; the policy assistant/RAG is P2.
 
 ## 3. Commands
 
@@ -40,7 +41,7 @@ modules/
   Identity/
   Employee/
   Leave/
-  Approval/
+    Approval/          # approval lifecycle inside Leave per PRD §9
   Notification/
   Document/
   Ai/
@@ -65,25 +66,26 @@ Namespace: `Modules\<Module>\...` (PSR-4 mapped in `composer.json`).
 ### 4.2 Dependency rules (enforced by architecture tests — do not weaken them)
 
 1. A module may use another module **only** through its `Contracts`, `DTOs`, `Enums` (public ones), and `Events`. Never import another module's `Models`, `Actions`, or internal classes.
-2. No Eloquent relationships across modules. Store the foreign ID and fetch through the owning module's Contract.
+2. No Eloquent relationships across modules. Store the foreign ID and fetch through the owning module's Contract. The only explicit exception is `App\Models\User` ↔ `Modules\Employee\Models\Employee` (`user()` / `employee()`).
 3. No queries against another module's tables, no cross-module joins.
-4. Allowed direction of dependency (no cycles):
-   - `Identity` ← `Employee` ← `Leave`, `Approval`
-   - `Leave` → `Approval`, `Employee`, `Document`, `Notification` (via Contracts/Events)
+4. The `app/` shell calls module business logic only through Contracts. `App\Filament`, `App\Policies`, and `App\Providers` may reference module Models for forms, tables, policies, and bindings; other `app/` code may not.
+5. Allowed direction of dependency (no cycles):
+   - `Identity` ← `Employee` ← `Leave`
+   - `Leave` → `Employee`, `Document`, `Notification` (via Contracts/Events)
    - `Ai` → `Leave`/`Employee` via Contracts only, with minimized data (see §8)
-   - `Approval` is generic and must not know about `Leave` specifics; it works with an abstract "approvable" subject.
-5. Cross-module side effects go through **Events** (queued listeners), not direct calls, unless a synchronous answer is needed (then use a Contract).
-6. If a rule seems to force a violation, stop and propose a Contract/Event change instead of bypassing the rule.
+   - Approval lifecycle lives in `Modules\Leave\Approval` per PRD §9; it is not a separate module.
+6. Cross-module side effects go through **Events** (queued listeners), not direct calls, unless a synchronous answer is needed (then use a Contract).
+7. If a rule seems to force a violation, stop and propose a Contract/Event change instead of bypassing the rule.
 
 Architecture rules live in `tests/Architecture/` (Pest arch tests or Deptrac). When you add a module, add its rules in the same change.
 
 ## 5. Coding conventions
 
-- `declare(strict_types=1);` in every PHP file. Type every parameter, return, and property.
+- `declare(strict_types=1);` in every PHP file under `app/`, `modules/`, `database/`, and `tests/`. Framework-owned `config/`, `bootstrap/`, and `routes/` are exempt. Type every parameter, return, and property.
 - **Business logic lives in Action classes** (`final`, single public `handle()`/`__invoke`), not in controllers, models, or Blade views. Controllers: validate (Form Request) → call Action → return response.
 - Use **Form Requests** for validation, **DTOs** for data passed between layers/modules, **Enums** for fixed sets (status, request type category), **Policies** for authorization, **API Resources** for output.
 - Wrap multi-step writes in a database transaction.
-- Dates: store in UTC, display in `Asia/Jakarta` (confirm the app timezone config). Use Carbon immutable where possible.
+- Dates: store in UTC, display in the timezone from `config('app.display_timezone')` (default `Asia/Jakarta`). Do not hard-code timezone strings in domain code. Use Carbon immutable where possible.
 - No logic in migrations beyond schema. Never edit a migration that has been merged/deployed; add a new one.
 - No `dd()`, `dump()`, `env()` outside config files, or raw SQL built from user input.
 - Prefer small, focused classes. Prefer explicit over clever. Follow existing patterns in the module before inventing new ones.
@@ -97,10 +99,15 @@ Leave and request rules come from company policy, not from your assumptions. The
 - Request types (`leave_types`) are **data-driven**: quota, deducts-balance flag, required attachment, minimum notice, backdating allowed, tenure requirement, and approval flow are configuration, not hard-coded `if` branches on type names.
 - **Leave balance is a ledger.** Never update a balance number in place. Record entries (accrual, usage, reversal, adjustment, expiry); balance = sum of entries. Adjustments require an actor and a reason.
 - **Working-day calculation** excludes weekends and holidays from the holiday calendar. It is deterministic, pure, and heavily tested. Never delegate it to an LLM.
-- **Status machine** for requests: `draft → submitted → approved | rejected | cancelled`. Allowed transitions are defined in one place and tested. Rejection requires a reason.
+- **Status machine** for requests: `draft → submitted → approved | rejected | cancelled`. Requests are created directly as `submitted`; there is no user-facing draft. Allowed transitions are defined in one place and tested. Rejection requires a reason.
 - Overlapping requests for the same employee are rejected.
 - Approval decisions are immutable history. Changes create new records.
-- If the approver is missing or on leave, escalate per configured fallback; do not auto-approve.
+- Approval is one step: the request goes to `employees.approver_id`. Admin may decide on behalf of an approver only with a mandatory note of who was contacted and through which channel; nobody decides their own request.
+- If `employees.approver_id` is missing or resolves to the requester, the request goes to super admin. There are no escalation chains and no auto-approval.
+- Annual leave expiry is recorded as a ledger entry before each new grant. Default assumptions are 3 months → 6 days and each anniversary from 12 months → 12 days; no carry-over. Treat these defaults as pending owner sign-off.
+- Notifications use Laravel's built-in `notifications` table only; there are no delivery-log or preference tables.
+- Holiday calendar is manual-first. Optional API sync is manual only (Artisan command or admin button), never scheduled, and never overwrites manually created rows.
+- Demo super admin seeding is limited to `local`/`testing`. Production super admins are created with an explicit Artisan command; no hard-coded production password.
 - Everything that changes requests, balances, or configuration writes an **audit log** entry (who, what, when, before/after).
 
 ## 7. Testing

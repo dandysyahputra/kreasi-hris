@@ -14,11 +14,17 @@ final class ModuleBoundariesTest extends TestCase
 {
     private const PUBLIC_SURFACES = ['Contracts', 'DTOs', 'Enums', 'Events'];
 
+    private const FILAMENT_SURFACES = ['Contracts', 'DTOs', 'Enums', 'Events', 'Models'];
+
+    private const ALLOWED_MODEL_RELATIONS = [
+        'App\\Models\\User' => ['Modules\\Employee\\Models\\Employee'],
+        'Modules\\Employee\\Models\\Employee' => ['App\\Models\\User'],
+    ];
+
     private const DEPENDENCIES = [
         'Identity' => [],
         'Employee' => ['Identity'],
-        'Leave' => ['Approval', 'Employee', 'Document', 'Notification'],
-        'Approval' => ['Employee'],
+        'Leave' => ['Employee', 'Document', 'Notification', 'Identity'],
         'Notification' => [],
         'Document' => [],
         'Ai' => ['Employee', 'Leave'],
@@ -56,6 +62,123 @@ final class ModuleBoundariesTest extends TestCase
                 }
             }
         }
+    }
+
+    public function test_app_files_only_reference_allowed_module_surfaces(): void
+    {
+        foreach ($this->appPhpFiles() as $file) {
+            $class = $this->classFromFile($file);
+
+            if ($class === null) {
+                continue;
+            }
+
+            $modelAware = str_starts_with($class, 'App\\Filament')
+                || str_starts_with($class, 'App\\Policies')
+                || str_starts_with($class, 'App\\Providers');
+            $surfaces = $modelAware ? self::FILAMENT_SURFACES : self::PUBLIC_SURFACES;
+
+            foreach ($this->moduleNames($file) as $name) {
+                $parts = explode('\\', $name);
+
+                if ($parts[0] !== 'Modules') {
+                    continue;
+                }
+
+                if ($class === 'App\\Models\\User' && $name === 'Modules\\Employee\\Models\\Employee') {
+                    continue;
+                }
+
+                self::assertContains(
+                    $parts[2] ?? '',
+                    $surfaces,
+                    $file.' may only reference '.implode(', ', $surfaces).' of '.$name,
+                );
+            }
+        }
+    }
+
+    public function test_cross_module_eloquent_relations_are_explicitly_allowed(): void
+    {
+        foreach (array_merge(array_values($this->moduleFiles()), [$this->appPhpFiles()]) as $files) {
+            foreach ($files as $file) {
+                $source = file_get_contents($file);
+
+                if ($source === false) {
+                    throw new RuntimeException('Cannot read '.$file);
+                }
+
+                if (! preg_match('/\b(?:belongsTo|hasOne|hasMany|belongsToMany|morphOne|morphMany|morphToMany|morphedByMany)\s*\(/', $source)) {
+                    continue;
+                }
+
+                $class = $this->classFromFile($file);
+
+                if ($class === null) {
+                    continue;
+                }
+
+                $names = $this->moduleNames($file);
+
+                if (in_array('App\\Models\\User', $names, true)) {
+                    $names[] = 'App\\Models\\User';
+                }
+
+                foreach ($names as $target) {
+                    if ($target === $class) {
+                        continue;
+                    }
+
+                    $parts = explode('\\', $target);
+                    $isModel = $target === 'App\\Models\\User'
+                        || ($parts[0] === 'Modules' && ($parts[2] ?? '') === 'Models' && isset($parts[3]));
+
+                    if (! $isModel) {
+                        continue;
+                    }
+
+                    self::assertContains(
+                        $target,
+                        self::ALLOWED_MODEL_RELATIONS[$class] ?? [],
+                        $file.' has an undeclared Eloquent relation to '.$target,
+                    );
+                }
+            }
+        }
+    }
+
+    private function appPhpFiles(): array
+    {
+        $files = [];
+        $base = dirname(__DIR__, 2).DIRECTORY_SEPARATOR.'app';
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            if ($file->isFile() && $file->getExtension() === 'php') {
+                $files[] = $file->getPathname();
+            }
+        }
+
+        return $files;
+    }
+
+    private function classFromFile(string $file): ?string
+    {
+        $source = file_get_contents($file);
+
+        if ($source === false) {
+            throw new RuntimeException('Cannot read '.$file);
+        }
+
+        if (! preg_match('/namespace\s+([^;]+);/', $source, $namespaceMatch)
+            || ! preg_match('/\b(?:final\s+|abstract\s+|readonly\s+)*(?:class|interface|enum|trait)\s+(\w+)/', $source, $classMatch)) {
+            return null;
+        }
+
+        return trim($namespaceMatch[1]).'\\'.$classMatch[1];
     }
 
     private function moduleFiles(): array

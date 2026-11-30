@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'libur' => [
+        'url' => env('LIBUR_API_URL', 'https://use.apiindonesia.id/api/v1/libur'),
+        'key' => env('LIBUR_API_KEY'),
+    ],
+
 ];

@@ -1,15 +1,15 @@
 # Leave module
 
-Purpose: Leave request types, balance ledger, working-day calculation, and request lifecycle.
+Purpose: Leave request types, balance ledger, working-day calculation, calendar, and request lifecycle.
 
-Public API: `Contracts\LeaveRequestContract`, `Contracts\LeaveBalanceContract`, request DTOs, `Enums\RequestStatus`, and leave events.
+Public API (implemented): `Contracts\LeaveRequestContract`, `Contracts\LeaveBalanceContract`, `Contracts\LeaveTypeContract`, `Contracts\HolidayCalendarContract`, `Contracts\LeaveDayCalculatorContract`, request/balance/type/decision DTOs, DTOs for calculated days and status counts, public enums (`DecisionAction`, `RequestStatus`, etc.), and public events (`LeaveRequestSubmitted`, `LeaveRequestApproved`, `LeaveRequestRejected`, `LeaveRequestCancelled`). Approval lifecycle under `Approval/`, `Policies/LeaveRequestPolicy`, and `Actions/ApplyLeaveRequestDecision` are private.
 
-Owns: Leave requests, leave types, balance entries, holiday calendar, and audit-log tables and models (private).
+Owns: Leave requests, leave types, balance entries, holidays, audit-log tables and models, and approval records (all private except the public API above).
 
-Depends on: Approval, Employee, Document, and Notification through Contracts/Events.
+Depends on: Employee, Document, and Notification through Contracts/Events; Identity through `Enums\UserRole` for actor authorization.
 
-Key rules: Balance is a ledger; never update a balance number in place. Working-day calculation is pure and deterministic. Status transitions are centralized. Overlapping requests are rejected. Every state or configuration change writes an audit entry.
+Key rules: Working days are Monday–Saturday minus holidays; Sunday is non-working. Balance is a ledger with an expiry entry before each new grant; no in-place balance updates. Requests are created as `submitted` (no user-facing draft). Approval is one step with immutable decisions, mandatory admin-on-behalf notes, no self-approval, and super admin fallback only. Overlapping requests are rejected. Holiday API sync is manual only and never overwrites manual rows. Store UTC; display from `config('app.display_timezone')`.
 
 How to test: `composer test -- --filter=Leave`
 
-Gotchas: Leave type behavior is data-driven, not hard-coded by type name. AI suggestions never change balances.
+Gotchas: Leave type behavior is data-driven, not hard-coded by type name. Default entitlements (3 months → 6 days, 12 months → 12 days, no carry-over) are `[ASSUMPTION]` pending owner sign-off. AI suggestions never change balances.

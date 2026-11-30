@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Status** | Draft v0.2 (sudah memuat jawaban owner) |
+| **Status** | v0.3 (selaras dengan keputusan D1–D13) |
 | **Tanggal** | 30 November 2026 |
 | **Pemilik / developer** | Kreasi Advertising (dikerjakan sendirian, dengan AI agent opencode) |
 | **Target** | Pilot semua karyawan dalam ±1 minggu, secepat mungkin |
-| **Stack** | Laravel (stabil terbaru), MySQL, Filament (admin) + Livewire (portal karyawan), shared hosting |
+| **Stack** | PHP 8.3, Laravel 13, MySQL, Filament 5 (admin) + Livewire (portal karyawan), shared hosting |
 
 > Item bertanda **[ASUMSI]** adalah nilai default yang saya isi karena belum ada jawaban atau aturan tertulis. Item **[VERIFIKASI]** perlu dikonfirmasi dengan pimpinan sebelum dianggap final. Perusahaan belum punya peraturan cuti tertulis, jadi seluruh angka di dokumen ini sebaiknya disahkan pimpinan.
 
@@ -80,8 +80,9 @@ Kreasi Advertising (±15 karyawan, 1 lokasi, tidak ada HR khusus) belum punya si
 ### P0 — wajib untuk pilot
 
 **R1. Autentikasi dan peran**
-- Login email + password, tanpa pendaftaran mandiri. Akun dibuat admin; reset password lewat email.
-- Peran: `super_admin`, `admin`, `employee` (kolom enum di user; tidak perlu package permission).
+- Login email + password lewat portal, tanpa pendaftaran mandiri. Akun dibuat admin; reset password lewat email tersedia untuk ketiga peran.
+- Peran: `super_admin`, `admin`, `employee` (enum `Modules\Identity\Enums\UserRole`; tidak perlu package permission). Tidak ada peran HR; "Atasan" adalah relasi `approver`, bukan peran.
+- Root `/` mengarahkan employee ke `/pengajuan`, admin/super admin ke `/admin`, guest ke halaman login portal.
 - *Acceptance:* Given karyawan biasa, When membuka panel admin, Then ditolak (403). Given pengajuan milik karyawan lain yang bukan anak buahnya, When atasan lain mencoba membuka, Then ditolak.
 
 **R2. Data karyawan**
@@ -95,7 +96,8 @@ Kreasi Advertising (±15 karyawan, 1 lokasi, tidak ada HR khusus) belum punya si
 
 **R4. Aturan hak cuti berbasis masa kerja (fleksibel)**
 - Aturan hak cuti tahunan disimpan sebagai data (rentang masa kerja → jumlah hari), bukan kode.
-- Default **[ASUMSI]**: masa kerja < 3 bulan = 0; 3 bulan sampai < 12 bulan = 6 hari; ≥ 12 bulan = 12 hari per tahun.
+- Default **[ASUMSI]**: masa kerja < 3 bulan = 0; 3 bulan sampai < 12 bulan = 6 hari; setiap ulang tahun kerja ke-12 bulan dan seterusnya = 12 hari per tahun.
+- Entri kedaluwarsa dicatat di ledger sebelum pemberian hak baru. Carry-over default: tidak ada. Sakit dan izin terlambat tidak memotong saldo cuti tahunan **[ASUMSI]**.
 - *Acceptance:* Given karyawan genap 3 bulan hari ini, When proses pemberian hak berjalan, Then saldo +6 hari tercatat sekali (tidak ganda jika dijalankan ulang).
 
 **R5. Form pengajuan dan perhitungan hari**
@@ -112,16 +114,18 @@ Kreasi Advertising (±15 karyawan, 1 lokasi, tidak ada HR khusus) belum punya si
 - *Acceptance:* Given pengajuan disetujui, Then satu transaksi pemakaian tercatat; Given pengajuan yang sudah disetujui dibatalkan, Then transaksi pembalik tercatat.
 
 **R8. Persetujuan satu tahap**
-- Pengajuan langsung ke `approver`. Status: `draft`, `submitted`, `approved`, `rejected`, `cancelled`. Alasan wajib saat menolak.
-- **Pengganti atasan**: admin dapat memproses atas nama atasan dengan catatan wajib; riwayat menandai "diproses admin atas nama atasan".
+- Pengajuan dibuat langsung sebagai `submitted`. Status: `submitted`, `approved`, `rejected`, `cancelled`. Alasan wajib saat menolak.
+- Pengajuan langsung ke `employees.approver_id`. Jika approver kosong atau sama dengan pemohon, pengajuan hanya jatuh ke super admin. Tidak ada eskalasi bertingkat dan tidak ada auto-approval.
+- **Pengganti atasan**: admin dapat memproses atas nama atasan dengan catatan wajib berisi siapa yang dihubungi dan lewat kanal apa; riwayat menandai "diproses admin atas nama atasan".
 - *Acceptance:* Given pengajuan menunggu atasan, When admin memproses tanpa catatan konfirmasi, Then ditolak sistem. Given pengajuan milik admin sendiri, Then admin tidak bisa menyetujuinya sendiri.
 
 **R9. Notifikasi**
 - Di aplikasi (ikon lonceng, daftar notifikasi, jumlah belum dibaca) **dan** email, saat: diajukan (ke atasan), disetujui/ditolak/dibatalkan (ke pemohon).
-- Dikirim lewat queue berbasis database (cocok untuk shared hosting).
+- Dikirim lewat queue berbasis database (cocok untuk shared hosting). Hanya tabel `notifications` bawaan Laravel; tanpa tabel delivery-log atau preferensi notifikasi.
 
 **R10. Kalender libur**
 - Admin mengelola libur nasional dan cuti bersama. Dipakai untuk perhitungan hari.
+- Kalender manual adalah sumber kebenaran. Sinkronisasi API opsional hanya lewat perintah Artisan atau tombol admin, tidak dijadwalkan, dan tidak menimpa baris buatan manual. Tidak mengirim data pribadi ke penyedia libur.
 
 **R11. Koreksi saldo manual**
 - Hanya `super_admin`; wajib alasan dan catatan "didiskusikan dengan: <atasan>"; tercatat di ledger dan audit log.
@@ -156,6 +160,8 @@ Belum ada peraturan tertulis, jadi tabel ini hanya titik awal. Semuanya dapat di
 
 ## 8. Fitur AI: pengajuan lewat chat (P1)
 
+Provider AI belum dipilih untuk v1. Fitur yang direncanakan hanya **pengajuan lewat chat** (P1); asisten kebijakan/RAG tetap P2 dan belum dibangun.
+
 **Tujuan:** karyawan mengetik kalimat biasa, sistem menyiapkan pengajuan otomatis, karyawan cukup menekan **Ajukan**.
 
 **Alur**
@@ -181,16 +187,18 @@ Belum ada peraturan tertulis, jadi tabel ini hanya titik awal. Semuanya dapat di
 
 ## 9. Arsitektur (ringkas)
 
-**Modular monolith, versi ramping** untuk satu minggu dan satu developer. Empat modul saja:
+**Modular monolith** dengan enam modul:
 
 | Modul | Tanggung jawab |
 |---|---|
-| **Employee** | Akun login, peran, data karyawan, atasan/penanggung jawab |
-| **Leave** | Jenis pengajuan, aturan hak, ledger saldo, kalender libur, pengajuan, persetujuan (namespace `Approval` di dalam Leave) |
+| **Identity** | User, kredensial, dan enum peran (`super_admin`, `admin`, `employee`) |
+| **Employee** | Data karyawan, tanggal masuk, status aktif, dan `approver_id` |
+| **Leave** | Jenis pengajuan, aturan hak, ledger saldo, kalender libur, pengajuan, dan persetujuan (namespace `Approval` di dalam Leave) |
 | **Notification** | Notifikasi di aplikasi dan email, mendengarkan event |
+| **Document** | Metadata dan penyimpanan privat lampiran sensitif |
 | **Ai** | Pengajuan lewat chat (P1); kosong dulu |
 
-Persetujuan sengaja tidak jadi modul sendiri karena hanya satu tahap. Jika kelak ada jenis pengajuan lain, ia bisa diekstrak. Komunikasi antar-modul hanya lewat Contract, Event, dan DTO (lihat `AGENTS.md`). Seluruh logika ada di Action class agar API untuk aplikasi mobile bisa ditambahkan tanpa menulis ulang logika.
+Shell `app/` menyediakan Livewire portal, panel Filament, dan orkestrasi UI. Persetujuan sengaja tidak jadi modul sendiri karena hanya satu tahap. Komunikasi antar-modul hanya lewat Contract, Event, dan DTO (lihat `AGENTS.md`). `app/` memanggil logika bisnis modul hanya lewat Contract; `App\Filament`, `App\Policies`, dan `App\Providers` boleh mereferensi model modul untuk form, tabel, policy, dan binding. Seluruh logika bisnis ada di Action class.
 
 ## 10. Model data (garis besar)
 
@@ -198,7 +206,9 @@ Persetujuan sengaja tidak jadi modul sendiri karena hanya satu tahap. Jika kelak
 
 ## 11. Persyaratan non-fungsional
 
-- **Shared hosting**: tanpa proses yang berjalan terus-menerus (tidak ada Redis/Horizon/Reverb). Queue memakai driver database yang diproses cron tiap menit; scheduler lewat satu cron `schedule:run`. Notifikasi di aplikasi memakai polling, bukan websocket. Aset frontend di-build di lokal lalu diunggah. Detail ada di `AGENTS.md`.
+- **Shared hosting**: tanpa proses yang berjalan terus-menerus dan tanpa Redis/Horizon/Reverb. Queue memakai driver database yang diproses cron tiap menit; scheduler lewat satu cron `schedule:run`. Notifikasi di aplikasi memakai polling, bukan websocket. Aset frontend di-build di lokal lalu diunggah. Detail ada di `AGENTS.md`.
+- **Zona waktu**: data disimpan UTC; tampilan memakai `config('app.display_timezone')` (default `Asia/Jakarta`). Kode domain tidak boleh menuliskan string zona waktu secara langsung.
+- **Super admin produksi**: seeder demo hanya berjalan di `local`/`testing`. Di produksi, super admin dibuat lewat perintah Artisan eksplisit; tidak ada password bawaan.
 - **Privasi dan keamanan**: lampiran (surat dokter) disimpan di disk privat dan hanya dilayani lewat route yang dicek otorisasinya; alasan sakit dan lampiran hanya terlihat oleh pemohon, atasan, dan admin/super admin. Perhatikan ketentuan pelindungan data pribadi yang berlaku **[VERIFIKASI]**.
 - **Audit**: riwayat saldo dan keputusan tidak boleh dihapus oleh pengguna biasa.
 - **Keandalan**: perhitungan hari, saldo, dan kuota bersifat deterministik dan dites otomatis.
@@ -246,3 +256,25 @@ Satu minggu untuk satu orang yang bekerja dengan model gratis itu ambisius. Rili
 8. Provider AI gratis: kebijakan datanya, batas permintaan, dan apakah modelnya andal untuk keluaran JSON.
 9. Kapan email per karyawan di domain perusahaan siap? Sebelum itu, login memakai email yang sudah ada.
 10. Apakah karyawan lapangan perlu aturan hari kerja berbeda (default: sama, Senin–Sabtu)?
+
+---
+
+## 15. Decision Log (D1–D13)
+
+| ID | Keputusan |
+|---|---|
+| D1 | Enam modul: Identity, Employee, Leave, Notification, Document, Ai. Approval lifecycle berada di `Modules\Leave\Approval`, bukan modul terpisah. |
+| D1a | Satu-satunya relasi Eloquent lintas batas yang diizinkan: `App\Models\User` ↔ `Modules\Employee\Models\Employee` (`user()` / `employee()`). |
+| D1b | `app/` memanggil logika bisnis modul hanya lewat Contract. `App\Filament`, `App\Policies`, dan `App\Providers` boleh mereferensi model modul untuk form, tabel, policy, dan binding. |
+| D2 | Hari kerja = Senin–Sabtu. Minggu dan tanggal dalam kalender libur bukan hari kerja. |
+| D3 | Pengajuan dibuat langsung sebagai `submitted`. Status: `submitted`, `approved`, `rejected`, `cancelled`. Tidak ada status draft untuk pengguna. |
+| D4 | Persetujuan satu tahap ke `employees.approver_id`. Admin hanya dapat memproses atas nama atasan dengan catatan wajib (siapa dihubungi, kanal apa). Tidak ada yang memutus pengajuan sendiri. Jika approver kosong atau pemohon sendiri, pengajuan jatuh ke super admin. Tanpa eskalasi berantai dan tanpa auto-approval. |
+| D5 | Hanya tiga peran: `super_admin`, `admin`, `employee`. Tanpa Spatie permission dan tanpa peran HR. "Atasan" berasal dari relasi approver. |
+| D6 | MySQL, Filament 5, Livewire, shared hosting, queue `database`, cron `schedule:run` + `queue:work`, polling notifikasi. Tanpa Redis/Horizon/Reverb/proses jangka panjang. |
+| D7 | AI v1 hanya pengajuan lewat chat (P1). Asisten kebijakan/RAG adalah P2. |
+| D8 | Notifikasi memakai tabel `notifications` bawaan Laravel. Tanpa tabel delivery-log atau preferensi. |
+| D9 | **[ASUMSI] menunggu tanda tangan owner:** cuti tahunan 6 hari pada 3 bulan, 12 hari pada setiap ulang tahun kerja ke-12 bulan dan seterusnya, entri kedaluwarsa sebelum pemberian baru, tanpa carry-over; sakit dan izin terlambat tidak memotong saldo. |
+| D10 | Setiap Action diuji untuk happy path, validasi, otorisasi, dan edge case. Aturan kritis (ledger, hari kerja, transisi status, tumpang tindih) diuji menyeluruh; operasi CRUD/Filament mendapat smoke test. |
+| D11 | Sinkronisasi libur dari API opsional dan manual saja (Artisan/tombol admin), tidak dijadwalkan, tidak menimpa baris manual, tanpa data pribadi. Kalender manual tetap sumber kebenaran. |
+| D12 | Simpan UTC, tampilkan dari `config('app.display_timezone')`. Tidak ada string zona waktu hard-code di kode domain. |
+| D13 | Seeder super admin demo hanya di `local`/`testing`. Produksi memakai perintah Artisan eksplisit; tidak ada password produksi hard-code. |

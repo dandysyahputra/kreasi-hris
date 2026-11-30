@@ -1,15 +1,15 @@
 # Employee module
 
-Purpose: Employee profile and employment data required by leave and approval workflows.
+Purpose: Employee profile and employment data required by leave requests and approval routing.
 
-Public API: `Contracts\EmployeeContract`, `DTOs\EmployeeData`, and employee events.
+Public API (implemented): `Contracts\EmployeeContract` and `DTOs\EmployeeData`. Planned, not implemented: employee events.
 
-Owns: Employee, position, and employment-history tables and models (private).
+Owns: Employee table and model (private). Position and employment-history tables are not implemented yet.
 
-Depends on: Identity via `Contracts\IdentityContract`.
+Depends on: Nothing through module Contracts. The app shell may resolve employees through `EmployeeContract`.
 
-Key rules: Other modules receive employee data only through EmployeeContract and DTOs. No cross-module Eloquent relationships.
+Key rules: Other modules receive employee data only through `EmployeeContract` and DTOs. Store `approver_id` for one-step approval; if it is missing or resolves to the requester, the request goes to super admin.
 
 How to test: `composer test -- --filter=Employee`
 
-Gotchas: Health-related employee data belongs in Document/Leave, not here, unless explicitly approved by the owner.
+Gotchas: No cross-module Eloquent relations except `App\Models\User` ↔ `Modules\Employee\Models\Employee` (`user()` / `employee()`).

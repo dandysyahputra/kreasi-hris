@@ -40,6 +40,17 @@ final class AdminPanelAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_logout_form_is_rendered_in_sidebar_footer(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('action="'.route('filament.admin.auth.logout').'"', false)
+            ->assertSee('Keluar');
+    }
+
     public function test_guest_is_redirected_to_admin_login(): void
     {
         $this->get('/admin')

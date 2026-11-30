@@ -2,9 +2,9 @@
 
 Purpose: Private storage and metadata for sensitive attachments such as sick notes and doctor letters.
 
-Public API: `Contracts\DocumentStore`, `DTOs\DocumentReference`, and document events.
+Public API (implemented): `Contracts\DocumentStore` and `DTOs\DocumentReference`. Planned, not implemented: document events.
 
-Owns: Document metadata tables and models (private). Files live on the private disk.
+Owns: Document metadata table and model (private). Files live on the private disk.
 
 Depends on: None.
 

@@ -3,7 +3,6 @@
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use Modules\Ai\Providers\AiServiceProvider;
-use Modules\Approval\Providers\ApprovalServiceProvider;
 use Modules\Document\Providers\DocumentServiceProvider;
 use Modules\Employee\Providers\EmployeeServiceProvider;
 use Modules\Identity\Providers\IdentityServiceProvider;
@@ -14,7 +13,6 @@ return [
     AppServiceProvider::class,
     AdminPanelProvider::class,
     AiServiceProvider::class,
-    ApprovalServiceProvider::class,
     DocumentServiceProvider::class,
     EmployeeServiceProvider::class,
     IdentityServiceProvider::class,
