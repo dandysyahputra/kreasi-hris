@@ -59,20 +59,38 @@ class LeaveRequestFormTest extends TestCase
             ->assertSee('Pengajuan Cuti');
     }
 
+    public function test_new_request_alias_route_is_available(): void
+    {
+        $user = User::factory()->create();
+        Employee::factory()->create([
+            'user_id' => $user->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get('/pengajuan/baru')
+            ->assertOk()
+            ->assertSee('Pengajuan Cuti');
+    }
+
     public function test_form_submits_request_with_calculated_days(): void
     {
         $employee = $this->actingEmployee();
         $leaveType = $this->createLeaveType();
 
-        Livewire::test(LeaveRequestForm::class)
+        $component = Livewire::test(LeaveRequestForm::class)
             ->assertSet('employeeId', $employee->id)
             ->set('leaveTypeId', $leaveType->id)
             ->set('startDate', '2026-12-04')
             ->set('endDate', '2026-12-07')
             ->set('reason', 'Keperluan keluarga')
             ->call('save')
-            ->assertHasNoErrors()
-            ->assertSee('berhasil dikirim');
+            ->assertHasNoErrors();
+
+        $request = LeaveRequest::query()->firstOrFail();
+
+        $component->assertRedirect(route('leave-requests.show', ['leaveRequest' => $request->id]));
+        $this->assertSame('Pengajuan #'.$request->id.' berhasil dikirim.', session('leave_request_success'));
 
         $this->assertDatabaseHas('leave_requests', [
             'employee_id' => $employee->id,
@@ -112,7 +130,7 @@ class LeaveRequestFormTest extends TestCase
             ->set('attachment', UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'))
             ->call('save')
             ->assertHasNoErrors()
-            ->assertSee('berhasil dikirim');
+            ->assertRedirect(route('leave-requests.show', ['leaveRequest' => LeaveRequest::query()->value('id')]));
 
         $document = Document::query()->firstOrFail();
 
@@ -123,6 +141,34 @@ class LeaveRequestFormTest extends TestCase
             'employee_id' => $employee->id,
             'attachment_document_id' => $document->id,
         ]);
+    }
+
+    public function test_attachment_type_and_size_are_validated(): void
+    {
+        Storage::fake('private');
+
+        $this->actingEmployee();
+        $leaveType = $this->createLeaveType([
+            'attachment_requirement' => AttachmentRequirement::Required,
+        ]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-07')
+            ->set('reason', 'Keperluan keluarga')
+            ->set('attachment', UploadedFile::fake()->create('catatan.txt', 100, 'text/plain'))
+            ->call('save')
+            ->assertHasErrors('attachment');
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-07')
+            ->set('reason', 'Keperluan keluarga')
+            ->set('attachment', UploadedFile::fake()->create('surat.pdf', 6000, 'application/pdf'))
+            ->call('save')
+            ->assertHasErrors('attachment');
     }
 
     public function test_failed_submission_deletes_uploaded_document(): void
@@ -211,7 +257,7 @@ class LeaveRequestFormTest extends TestCase
             ->set('arrivalTime', '11:45')
             ->call('save')
             ->assertHasNoErrors()
-            ->assertSee('berhasil dikirim');
+            ->assertRedirect(route('leave-requests.show', ['leaveRequest' => LeaveRequest::query()->value('id')]));
 
         $request = LeaveRequest::query()->firstOrFail();
 

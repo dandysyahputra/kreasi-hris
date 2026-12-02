@@ -16,4 +16,6 @@ interface EmployeeContract
      * @return list<EmployeeData>
      */
     public function activeEmployees(): array;
+
+    public function hasDirectReports(int $employeeId): bool;
 }

@@ -123,6 +123,8 @@ final class LeaveRequestForm extends Component
 
         $this->successMessage = 'Pengajuan #'.$request->id.' berhasil dikirim.';
         $this->reset('leaveTypeId', 'startDate', 'endDate', 'arrivalTime', 'reason', 'attachment');
+        session()->flash('leave_request_success', $this->successMessage);
+        $this->redirect(route('leave-requests.show', ['leaveRequest' => $request->id]));
     }
 
     private function discardDocument(?DocumentReference $document, DocumentStore $documents): void

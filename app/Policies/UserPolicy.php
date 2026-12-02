@@ -26,7 +26,15 @@ class UserPolicy
 
     public function update(User $user, User $model): bool
     {
-        return $this->isAdmin($user);
+        if ($this->role($user) === UserRole::SuperAdmin) {
+            return true;
+        }
+
+        if ($this->role($user) === UserRole::Admin) {
+            return $this->role($model) === UserRole::Employee;
+        }
+
+        return false;
     }
 
     public function delete(User $user, User $model): bool
@@ -35,7 +43,22 @@ class UserPolicy
             return false;
         }
 
-        return $this->role($user) === UserRole::SuperAdmin;
+        if ($this->role($user) !== UserRole::SuperAdmin) {
+            return false;
+        }
+
+        if ($this->role($model) === UserRole::SuperAdmin) {
+            $remainingSuperAdmins = User::query()
+                ->where('role', UserRole::SuperAdmin->value)
+                ->whereKeyNot($model->getKey())
+                ->count();
+
+            if ($remainingSuperAdmins === 0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function deleteAny(User $user): bool

@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
+use App\Models\User;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use Modules\Identity\Enums\UserRole;
+use Modules\Identity\Events\UserChanged;
 
 class CreateUser extends CreateRecord
 {
@@ -17,13 +22,53 @@ class CreateUser extends CreateRecord
      */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $this->assertAdminCanCreateUser($data);
+
         $data['email_verified_at'] = now();
 
         return $data;
     }
 
+    protected function afterCreate(): void
+    {
+        $record = $this->getRecord();
+        $userId = Auth::id() ? (int) Auth::id() : null;
+
+        event(new UserChanged(
+            userId: (int) $record->getKey(),
+            action: 'created',
+            before: null,
+            after: $record->toArray(),
+            actorUserId: $userId,
+        ));
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function assertAdminCanCreateUser(array $data): void
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return;
+        }
+
+        $userRole = $user->getAttribute('role');
+        $role = $userRole instanceof UserRole ? $userRole : UserRole::tryFrom(is_string($userRole) ? $userRole : '');
+
+        if ($role === UserRole::Admin) {
+            $newRole = UserRole::tryFrom((string) ($data['role'] ?? ''));
+            if ($newRole !== UserRole::Employee) {
+                throw ValidationException::withMessages([
+                    'data.role' => 'Admin hanya dapat membuat akun karyawan.',
+                ]);
+            }
+        }
     }
 }

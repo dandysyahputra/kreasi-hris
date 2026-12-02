@@ -32,12 +32,12 @@ final class SuperAdminProvisioningTest extends TestCase
 
     public function test_artisan_command_creates_super_admin(): void
     {
-        $this->artisan('identity:create-super-admin', [
+        $this->artisan('app:create-super-admin', [
             'name' => 'Owner',
             'email' => 'owner@kreasi.test',
         ])
-            ->expectsQuestion('Password', 'secret123')
-            ->expectsQuestion('Confirm password', 'secret123')
+            ->expectsQuestion('Password', 'Strong!P@ssw0rd12')
+            ->expectsQuestion('Confirm password', 'Strong!P@ssw0rd12')
             ->assertExitCode(0);
 
         $this->assertDatabaseHas('users', [
@@ -50,7 +50,7 @@ final class SuperAdminProvisioningTest extends TestCase
     {
         $this->seed();
 
-        $this->artisan('identity:create-super-admin', [
+        $this->artisan('app:create-super-admin', [
             'name' => 'Owner',
             'email' => 'superadmin@kreasi.test',
         ])->assertExitCode(1);

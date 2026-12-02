@@ -30,6 +30,24 @@ class User extends Authenticatable implements FilamentUser
         }
 
         $rawRole = $this->getAttribute('role');
+        $role = $rawRole instanceof UserRole ? $rawRole : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
+
+        if (! $role?->isAdmin()) {
+            return false;
+        }
+
+        if ($role === UserRole::SuperAdmin) {
+            return true;
+        }
+
+        $employee = $this->employee;
+
+        return $employee === null || (bool) $employee->getAttribute('is_active');
+    }
+
+    public function isAdmin(): bool
+    {
+        $rawRole = $this->getAttribute('role');
         $role = $rawRole instanceof UserRole
             ? $rawRole
             : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
@@ -49,7 +67,7 @@ class User extends Authenticatable implements FilamentUser
             ? $rawRole
             : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
 
-        return $role === UserRole::Employee ? route('leave-requests.create') : '/admin';
+        return $role === UserRole::Employee ? route('portal.dashboard', absolute: false) : '/admin';
     }
 
     /**

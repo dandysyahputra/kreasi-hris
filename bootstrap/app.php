@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\CreateSuperAdmin;
+use App\Console\Commands\DeployCheckCommand;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withCommands([CreateSuperAdmin::class])
+    ->withCommands([CreateSuperAdmin::class, DeployCheckCommand::class])
     ->withMiddleware(function (Middleware $middleware): void {
         //
     })

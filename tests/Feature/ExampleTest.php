@@ -8,8 +8,8 @@ use Tests\TestCase;
 
 final class ExampleTest extends TestCase
 {
-    public function test_root_redirects_guests_to_login(): void
+    public function test_landing_page_renders_for_guests(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/')->assertOk();
     }
 }

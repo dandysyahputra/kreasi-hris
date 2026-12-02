@@ -9,8 +9,10 @@ use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+#[Layout('layouts::guest')]
 final class ResetPassword extends Component
 {
     public string $token = '';

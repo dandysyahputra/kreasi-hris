@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Modules\Employee\Models\Employee;
+use Modules\Identity\Enums\UserRole;
+use Modules\Leave\Database\Seeders\LeaveTypeSeeder;
+use Modules\Leave\Enums\RequestStatus;
+use Modules\Leave\Models\LeaveBalanceEntry;
+use Modules\Leave\Models\LeaveRequest;
+use Modules\Leave\Models\LeaveType;
+use Tests\TestCase;
+
+final class BerandaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        CarbonImmutable::setTestNow('2026-12-02 09:00:00');
+        $this->seed(LeaveTypeSeeder::class);
+    }
+
+    protected function tearDown(): void
+    {
+        CarbonImmutable::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_beranda_only_shows_the_logged_in_employee_data(): void
+    {
+        $userA = User::factory()->create(['name' => 'Karyawan A']);
+        $employeeA = Employee::factory()->for($userA)->create();
+        $userB = User::factory()->create(['name' => 'Karyawan B']);
+        $employeeB = Employee::factory()->for($userB)->create();
+
+        $annualLeave = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+        $lateArrival = LeaveType::query()->where('code', 'LATE_ARRIVAL')->firstOrFail();
+
+        LeaveBalanceEntry::factory()->create([
+            'employee_id' => $employeeA->id,
+            'leave_type_id' => $annualLeave->id,
+            'amount_days' => 12,
+        ]);
+
+        LeaveBalanceEntry::factory()->create([
+            'employee_id' => $employeeB->id,
+            'leave_type_id' => $annualLeave->id,
+            'amount_days' => 20,
+        ]);
+
+        LeaveRequest::factory()->create([
+            'employee_id' => $employeeA->id,
+            'leave_type_id' => $annualLeave->id,
+            'status' => RequestStatus::Submitted->value,
+            'reason' => 'Alasan rahasia milik A',
+            'submitted_at' => CarbonImmutable::parse('2026-12-01 09:00:00'),
+        ]);
+
+        $otherRequest = LeaveRequest::factory()->create([
+            'employee_id' => $employeeB->id,
+            'leave_type_id' => $lateArrival->id,
+            'status' => RequestStatus::Submitted->value,
+            'reason' => 'Alasan rahasia milik B',
+            'submitted_at' => CarbonImmutable::parse('2026-12-01 10:00:00'),
+        ]);
+
+        LeaveRequest::factory()->count(4)->create([
+            'employee_id' => $employeeB->id,
+            'leave_type_id' => $lateArrival->id,
+            'status' => RequestStatus::Submitted->value,
+            'submitted_at' => CarbonImmutable::parse('2026-11-30 10:00:00'),
+        ]);
+
+        $this->actingAs($userA)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertSee('Karyawan A')
+            ->assertDontSee('Karyawan B')
+            ->assertSeeText('12.00 hari')
+            ->assertDontSeeText('20.00 hari')
+            ->assertSee('Kuota Datang Terlambat')
+            ->assertSeeText('3 dari 3 kali')
+            ->assertSeeText('1 pengajuan')
+            ->assertDontSeeText('5 pengajuan')
+            ->assertSeeText('Disetujui 0 · Ditolak 0')
+            ->assertDontSee('Alasan rahasia milik A')
+            ->assertDontSee('Alasan rahasia milik B')
+            ->assertDontSee(route('leave-requests.show', ['leaveRequest' => $otherRequest->id]), false);
+    }
+
+    public function test_recent_requests_show_only_the_latest_five_owned_requests(): void
+    {
+        $user = User::factory()->create();
+        $employee = Employee::factory()->for($user)->create();
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+
+        $requests = collect(range(1, 6))->map(fn (int $day): LeaveRequest => LeaveRequest::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted->value,
+            'submitted_at' => CarbonImmutable::parse('2026-11-0'.$day.' 09:00:00'),
+        ]));
+
+        $response = $this->actingAs($user)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertSeeText('Pengajuan Terbaru')
+            ->assertSee('Diajukan');
+
+        foreach ($requests->slice(1) as $request) {
+            $response->assertSee(route('leave-requests.show', ['leaveRequest' => $request->id]), false);
+        }
+
+        $response->assertDontSee(route('leave-requests.show', ['leaveRequest' => $requests->first()->id]), false);
+
+        $this->assertSame(5, preg_match_all('/\/pengajuan\/\d+/', $response->getContent()));
+    }
+
+    public function test_employee_without_employee_profile_sees_an_empty_state(): void
+    {
+        $user = User::factory()->create(['name' => 'Tanpa Profil']);
+
+        $this->actingAs($user)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertSee('Tanpa Profil')
+            ->assertSee('Profil karyawan belum tersedia')
+            ->assertSee(route('account.show'), false)
+            ->assertDontSee('Ajukan pengajuan')
+            ->assertDontSee('Saldo Cuti Tahunan')
+            ->assertDontSee('Kuota Datang Terlambat')
+            ->assertDontSee('Pintasan')
+            ->assertDontSee('Pengajuan Terbaru')
+            ->assertDontSee('Persetujuan Tim');
+    }
+
+    public function test_employee_without_requests_sees_the_requests_empty_state(): void
+    {
+        $user = User::factory()->create();
+        Employee::factory()->for($user)->create();
+
+        $this->actingAs($user)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertSee('Saldo Cuti Tahunan')
+            ->assertSeeText('0.00 hari')
+            ->assertSee('Pengajuan Terbaru')
+            ->assertSee('Belum ada pengajuan')
+            ->assertSee('Ajukan sekarang');
+    }
+
+    public function test_quick_actions_point_to_existing_routes(): void
+    {
+        $user = User::factory()->create();
+        Employee::factory()->for($user)->create();
+
+        $this->actingAs($user)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertSee('Ajukan Cuti')
+            ->assertSee('Ajukan Izin/Sakit')
+            ->assertSee('Riwayat Pengajuan')
+            ->assertSee(route('leave-requests.create'), false)
+            ->assertSee(route('leave-requests.index'), false);
+
+        $this->actingAs($user)->get(route('leave-requests.create'))->assertOk();
+        $this->actingAs($user)->get(route('leave-requests.index'))->assertOk();
+    }
+
+    public function test_approver_sees_the_approval_link_without_a_count(): void
+    {
+        $approverUser = User::factory()->create(['role' => UserRole::Employee]);
+        $approver = Employee::factory()->for($approverUser)->create();
+        $reportUser = User::factory()->create(['role' => UserRole::Employee]);
+        Employee::factory()->for($reportUser)->create(['approver_id' => $approver->id]);
+
+        $this->actingAs($approverUser)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertSee('Persetujuan Tim')
+            ->assertSee('Buka Persetujuan')
+            ->assertSee(route('approvals.inbox'), false);
+    }
+
+    public function test_employee_without_direct_reports_does_not_see_the_approval_link(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Employee]);
+        Employee::factory()->for($user)->create();
+
+        $this->actingAs($user)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Persetujuan Tim')
+            ->assertDontSee('Buka Persetujuan')
+            ->assertDontSee(route('approvals.inbox'), false);
+    }
+
+    public function test_beranda_query_count_does_not_grow_with_request_history(): void
+    {
+        $user = User::factory()->create();
+        $employee = Employee::factory()->for($user)->create();
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+
+        LeaveRequest::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted->value,
+            'submitted_at' => CarbonImmutable::parse('2026-11-30 09:00:00'),
+        ]);
+
+        $baseline = $this->countQueriesFor(fn () => $this->actingAs($user)->get(route('portal.dashboard'))->assertOk());
+
+        LeaveRequest::factory()->count(20)->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted->value,
+            'submitted_at' => CarbonImmutable::parse('2026-11-29 09:00:00'),
+        ]);
+
+        $afterMoreHistory = $this->countQueriesFor(fn () => $this->actingAs($user)->get(route('portal.dashboard'))->assertOk());
+
+        $this->assertSame($baseline, $afterMoreHistory);
+        $this->assertLessThanOrEqual(20, $afterMoreHistory);
+    }
+
+    private function countQueriesFor(callable $callback): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $callback();
+
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    }
+}

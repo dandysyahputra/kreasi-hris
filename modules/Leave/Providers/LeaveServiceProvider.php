@@ -7,6 +7,7 @@ namespace Modules\Leave\Providers;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Employee\Events\EmployeeChanged;
+use Modules\Identity\Events\UserChanged;
 use Modules\Leave\Actions\HolidayCalendarRepository;
 use Modules\Leave\Actions\LeaveBalanceRepository;
 use Modules\Leave\Actions\LeaveDayCalculator;
@@ -20,6 +21,7 @@ use Modules\Leave\Contracts\LeaveDayCalculatorContract;
 use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\Listeners\RecordEmployeeChange;
+use Modules\Leave\Listeners\RecordUserChange;
 use Modules\Leave\Models\LeaveEntitlementRule;
 use Modules\Leave\Models\LeaveType;
 use Modules\Leave\Observers\LeaveEntitlementRuleObserver;
@@ -49,5 +51,6 @@ final class LeaveServiceProvider extends ServiceProvider
         LeaveType::observe(LeaveTypeObserver::class);
 
         Event::listen(EmployeeChanged::class, RecordEmployeeChange::class);
+        Event::listen(UserChanged::class, RecordUserChange::class);
     }
 }

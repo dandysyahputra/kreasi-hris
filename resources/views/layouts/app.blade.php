@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-pt-20">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#f8fafc">
 
-        <title>@yield('title', config('app.name', 'HRIS Kreasi'))</title>
+        <title>{{ $title ?? config('app.name', 'HRIS Kreasi') }}</title>
 
         @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
             @vite(['resources/css/app.css', 'resources/js/app.js'])
         @endif
+
+        @livewireStyles
 
         @stack('styles')
     </head>
@@ -17,21 +19,40 @@
         <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-white">
             Lewati ke konten utama
         </a>
+        <livewire:portal-navigation />
 
-        <header class="border-b border-slate-200 bg-white">
-            <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-                <a href="{{ url('/') }}" class="font-semibold tracking-tight text-slate-900 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
-                    HRIS Kreasi
-                </a>
-                @auth
-                    <span class="text-sm text-slate-600">{{ Auth::user()->name }}</span>
-                @endauth
-            </div>
-        </header>
+        <div class="lg:pl-64">
+            <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+                <div class="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+                    <a href="{{ route('portal.dashboard') }}" class="rounded font-semibold tracking-tight text-slate-900 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 lg:hidden">
+                        HRIS Kreasi
+                    </a>
 
-        <main id="main-content" tabindex="-1" class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-            {{ $slot }}
-        </main>
+                    <div class="ml-auto flex items-center gap-2">
+                        <livewire:notification-bell />
+
+                        @auth
+                            <a
+                                href="{{ route('account.show') }}"
+                                aria-label="Buka akun {{ Auth::user()->name }}"
+                                class="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                            >
+                                <span class="hidden max-w-40 truncate sm:inline">{{ Auth::user()->name }}</span>
+                                <span aria-hidden="true" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700">
+                                    {{ mb_strtoupper(mb_substr((string) Auth::user()->name, 0, 1)) }}
+                                </span>
+                            </a>
+                        @endauth
+                    </div>
+                </div>
+            </header>
+
+            <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-6xl px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:py-10 lg:pb-12">
+                {{ $slot }}
+            </main>
+        </div>
+
+        @livewireScripts
 
         @stack('scripts')
     </body>

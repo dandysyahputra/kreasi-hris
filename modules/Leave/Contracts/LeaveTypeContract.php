@@ -10,6 +10,8 @@ interface LeaveTypeContract
 {
     public function findByCode(string $code): ?LeaveTypeData;
 
+    public function findById(int $id): ?LeaveTypeData;
+
     public function findActiveById(int $id): ?LeaveTypeData;
 
     /**

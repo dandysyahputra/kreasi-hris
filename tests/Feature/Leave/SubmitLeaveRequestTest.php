@@ -325,6 +325,46 @@ class SubmitLeaveRequestTest extends TestCase
         $this->assertSame('11:45', substr((string) $request->getAttribute('arrival_time'), 0, 5));
     }
 
+    public function test_r6_fourth_late_arrival_request_in_same_month_is_rejected(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = LeaveType::factory()->lateArrival()->create();
+
+        foreach (['2026-12-01', '2026-12-02', '2026-12-03'] as $date) {
+            LeaveRequest::factory()->create([
+                'employee_id' => $employee->id,
+                'leave_type_id' => $leaveType->id,
+                'start_date' => $date,
+                'end_date' => $date,
+                'days' => 1,
+                'status' => RequestStatus::Approved,
+            ]);
+        }
+
+        $requests = $this->app->make(LeaveRequestContract::class);
+        $preview = $requests->preview($this->submitData(
+            $employee,
+            $leaveType,
+            '2026-12-24',
+            '2026-12-24',
+            '11:45',
+        ));
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Kuota jenis ini tidak mencukupi.', $preview->errors['formError'] ?? null);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Kuota jenis ini tidak mencukupi.');
+
+        $requests->submit($this->submitData(
+            $employee,
+            $leaveType,
+            '2026-12-24',
+            '2026-12-24',
+            '11:45',
+        ));
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */

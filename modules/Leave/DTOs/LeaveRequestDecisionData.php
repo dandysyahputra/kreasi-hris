@@ -30,6 +30,8 @@ final readonly class LeaveRequestDecisionData
             return $this->decision->getLabel();
         }
 
-        return $this->decision->getLabel().' (diproses admin atas nama atasan)';
+        $roleLabel = strtolower($this->actorRole->label());
+
+        return $this->decision->getLabel()." (diproses {$roleLabel} atas nama atasan)";
     }
 }

@@ -45,6 +45,14 @@ final class EmployeeRepository implements EmployeeContract
             ->all();
     }
 
+    public function hasDirectReports(int $employeeId): bool
+    {
+        return Employee::query()
+            ->where('is_active', true)
+            ->where('approver_id', $employeeId)
+            ->exists();
+    }
+
     private function toData(Employee $employee): EmployeeData
     {
         $user = $employee->user;

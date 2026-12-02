@@ -2,7 +2,7 @@
 
 Purpose: Canonical role definition and identity-related rules used by the app shell and other modules.
 
-Public API (implemented): `Enums\UserRole` (`super_admin`, `admin`, `employee`). Planned, not implemented: `Contracts\IdentityContract`, identity DTOs, and identity events.
+Public API (implemented): `Enums\UserRole` (`super_admin`, `admin`, `employee`), `Contracts\UserRecipientContract` and `DTOs\UserRecipientData` for role-based and ID-based user recipient lookup, `Contracts\UserNotifierContract` for sending framework notifications to user IDs. Planned, not implemented: other identity DTOs and identity events.
 
 Owns: Role enum and identity-related seeders. The auth user record currently lives in `App\Models\User`.
 

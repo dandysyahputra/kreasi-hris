@@ -73,27 +73,8 @@ class LeaveRequestsTable
                     ->label('Setujui')
                     ->color('success')
                     ->icon('heroicon-o-check-circle')
-                    ->visible(fn (LeaveRequest $record): bool => self::isSubmitted($record) && ! self::isOwnRequest($record))
-                    ->action(function (LeaveRequest $record): void {
-                        app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
-                            requestId: (int) $record->getKey(),
-                            actorUserId: (int) Auth::id(),
-                            actorRole: self::actorRole(),
-                            confirmationNote: null,
-                        ));
-                        Notification::make()->title('Pengajuan disetujui')->success()->send();
-                    }),
-                Action::make('approveOnBehalf')
-                    ->label('Setujui Atas Nama Atasan')
-                    ->color('success')
-                    ->icon('heroicon-o-shield-check')
-                    ->visible(fn (LeaveRequest $record): bool => self::isSubmitted($record) && ! self::isOwnRequest($record))
-                    ->form([
-                        Textarea::make('confirmation_note')
-                            ->label('Catatan Konfirmasi Atasan')
-                            ->required()
-                            ->helperText('Wajib diisi kontak/saluran komunikasi dengan atasan.'),
-                    ])
+                    ->visible(fn (LeaveRequest $record): bool => self::canDecide($record) && self::isSubmitted($record))
+                    ->form(fn (LeaveRequest $record): array => self::confirmationNoteFields($record))
                     ->action(function (LeaveRequest $record, array $data): void {
                         app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
                             requestId: (int) $record->getKey(),
@@ -101,25 +82,30 @@ class LeaveRequestsTable
                             actorRole: self::actorRole(),
                             confirmationNote: $data['confirmation_note'] ?? null,
                         ));
-                        Notification::make()->title('Pengajuan disetujui atas nama atasan')->success()->send();
+                        Notification::make()->title('Pengajuan disetujui')->success()->send();
                     }),
                 Action::make('reject')
                     ->label('Tolak')
                     ->color('danger')
                     ->icon('heroicon-o-x-circle')
-                    ->visible(fn (LeaveRequest $record): bool => self::isSubmitted($record) && ! self::isOwnRequest($record))
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Alasan Penolakan')
-                            ->required(),
-                    ])
+                    ->visible(fn (LeaveRequest $record): bool => self::canDecide($record) && self::isSubmitted($record))
+                    ->form(function (LeaveRequest $record): array {
+                        $fields = [
+                            Textarea::make('reason')
+                                ->label('Alasan Penolakan')
+                                ->required(),
+                        ];
+                        $fields = array_merge($fields, self::confirmationNoteFields($record));
+
+                        return $fields;
+                    })
                     ->action(function (LeaveRequest $record, array $data): void {
                         app(LeaveRequestContract::class)->reject(new RejectLeaveRequestData(
                             requestId: (int) $record->getKey(),
                             actorUserId: (int) Auth::id(),
                             actorRole: self::actorRole(),
                             reason: $data['reason'],
-                            confirmationNote: null,
+                            confirmationNote: $data['confirmation_note'] ?? null,
                         ));
                         Notification::make()->title('Pengajuan ditolak')->success()->send();
                     }),
@@ -127,24 +113,69 @@ class LeaveRequestsTable
                     ->label('Batalkan')
                     ->color('danger')
                     ->icon('heroicon-o-no-symbol')
-                    ->visible(fn (LeaveRequest $record): bool => self::isSubmitted($record))
-                    ->form([
-                        Textarea::make('reason')
-                            ->label('Alasan Pembatalan')
-                            ->required(),
-                    ])
+                    ->visible(fn (LeaveRequest $record): bool => self::canCancel($record))
+                    ->form(function (LeaveRequest $record): array {
+                        $fields = [
+                            Textarea::make('reason')
+                                ->label('Alasan Pembatalan')
+                                ->required(),
+                        ];
+                        $fields = array_merge($fields, self::confirmationNoteFields($record));
+
+                        return $fields;
+                    })
                     ->action(function (LeaveRequest $record, array $data): void {
                         app(LeaveRequestContract::class)->cancel(new CancelLeaveRequestData(
                             requestId: (int) $record->getKey(),
                             actorUserId: (int) Auth::id(),
                             actorRole: self::actorRole(),
                             reason: $data['reason'],
-                            confirmationNote: null,
+                            confirmationNote: $data['confirmation_note'] ?? null,
                         ));
                         Notification::make()->title('Pengajuan dibatalkan')->success()->send();
                     }),
             ])
             ->defaultSort('id', 'desc');
+    }
+
+    private static function canDecide(LeaveRequest $record): bool
+    {
+        $userId = (int) Auth::id();
+
+        return app(LeaveRequestContract::class)
+            ->decisionEligibility((int) $record->getKey(), $userId, self::actorRole())
+            ->canDecide;
+    }
+
+    private static function canCancel(LeaveRequest $record): bool
+    {
+        $userId = (int) Auth::id();
+
+        return app(LeaveRequestContract::class)
+            ->decisionEligibility((int) $record->getKey(), $userId, self::actorRole())
+            ->canCancel;
+    }
+
+    /**
+     * @return list<Textarea>
+     */
+    private static function confirmationNoteFields(LeaveRequest $record): array
+    {
+        $userId = (int) Auth::id();
+
+        $eligibility = app(LeaveRequestContract::class)
+            ->decisionEligibility((int) $record->getKey(), $userId, self::actorRole());
+
+        if (! $eligibility->requiresOnBehalfNote) {
+            return [];
+        }
+
+        return [
+            Textarea::make('confirmation_note')
+                ->label('Catatan Konfirmasi Atasan')
+                ->required()
+                ->helperText('Wajib diisi saat memproses atas nama atasan.'),
+        ];
     }
 
     private static function isSubmitted(LeaveRequest $record): bool
@@ -153,21 +184,6 @@ class LeaveRequestsTable
         $enum = $status instanceof RequestStatus ? $status : RequestStatus::tryFrom((string) $status);
 
         return $enum === RequestStatus::Submitted;
-    }
-
-    private static function isOwnRequest(LeaveRequest $record): bool
-    {
-        $user = Auth::user();
-        if (! $user instanceof User) {
-            return false;
-        }
-
-        $employee = $user->employee;
-        if ($employee === null) {
-            return false;
-        }
-
-        return (int) $record->employee_id === (int) $employee->getKey();
     }
 
     private static function actorRole(): UserRole

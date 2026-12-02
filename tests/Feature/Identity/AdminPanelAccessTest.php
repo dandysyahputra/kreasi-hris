@@ -6,6 +6,7 @@ namespace Tests\Feature\Identity;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
 use Tests\TestCase;
 
@@ -40,6 +41,25 @@ final class AdminPanelAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_admin_cannot_access_admin_panel_when_employee_is_inactive(): void
+    {
+        $user = User::factory()->admin()->create();
+        Employee::factory()->for($user)->inactive()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertForbidden();
+    }
+
+    public function test_super_admin_can_access_admin_panel_without_employee(): void
+    {
+        $user = User::factory()->superAdmin()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk();
+    }
+
     public function test_logout_form_is_rendered_in_sidebar_footer(): void
     {
         $user = User::factory()->admin()->create();
@@ -55,5 +75,8 @@ final class AdminPanelAccessTest extends TestCase
     {
         $this->get('/admin')
             ->assertRedirect('/admin/login');
+
+        $this->get('/admin/login')
+            ->assertOk();
     }
 }

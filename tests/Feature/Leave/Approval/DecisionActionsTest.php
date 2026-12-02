@@ -188,6 +188,51 @@ test('requester cannot approve own request even as super admin', function (): vo
     expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted);
 });
 
+test('R8 admin cannot decide own request', function (): void {
+    $fixture = approvalDecisionFixture(UserRole::Admin);
+    $fixture['request']->update(['employee_id' => $fixture['actor']->id]);
+
+    expect(fn (): mixed => app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
+        requestId: $fixture['request']->id,
+        actorUserId: $fixture['actorUser']->id,
+        actorRole: UserRole::Admin,
+    )))->toThrow(InvalidArgumentException::class, 'tidak memiliki izin');
+
+    expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
+        ->and(LeaveRequestDecision::query()->count())->toBe(0);
+});
+
+test('R4_non_deducting_leave_type_approval_and_cancellation_post_no_ledger_entries', function (): void {
+    Event::fake([LeaveRequestApproved::class, LeaveRequestCancelled::class]);
+
+    $fixture = approvalDecisionFixture(UserRole::Employee);
+    $fixture['leaveType']->update(['deducts_balance' => false]);
+    $contract = app(LeaveRequestContract::class);
+
+    $contract->approve(new ApproveLeaveRequestData(
+        requestId: $fixture['request']->id,
+        actorUserId: $fixture['approverUser']->id,
+        actorRole: UserRole::Employee,
+    ));
+
+    expect(LeaveBalanceEntry::query()
+        ->where('employee_id', $fixture['requester']->id)
+        ->where('leave_type_id', $fixture['leaveType']->id)
+        ->count())->toBe(1);
+
+    $contract->cancel(new CancelLeaveRequestData(
+        requestId: $fixture['request']->id,
+        actorUserId: $fixture['approverUser']->id,
+        actorRole: UserRole::Employee,
+        reason: 'Batal setelah disetujui.',
+    ));
+
+    expect(LeaveBalanceEntry::query()
+        ->where('employee_id', $fixture['requester']->id)
+        ->where('leave_type_id', $fixture['leaveType']->id)
+        ->count())->toBe(1);
+});
+
 test('approval rechecks balance inside the transaction', function (): void {
     $fixture = approvalDecisionFixture(UserRole::Employee);
 

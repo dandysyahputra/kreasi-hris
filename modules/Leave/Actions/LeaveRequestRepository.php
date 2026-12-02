@@ -6,6 +6,7 @@ namespace Modules\Leave\Actions;
 
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Employee\Contracts\EmployeeContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\DTOs\LeaveRequestCounts;
@@ -132,7 +133,58 @@ final class LeaveRequestRepository
 
     public function countsByStatus(): LeaveRequestCounts
     {
-        $counts = LeaveRequest::query()
+        return $this->countsForQuery(LeaveRequest::query());
+    }
+
+    public function countsByStatusForEmployee(int $employeeId): LeaveRequestCounts
+    {
+        return $this->countsForQuery(
+            LeaveRequest::query()->where('employee_id', $employeeId),
+        );
+    }
+
+    /**
+     * @return list<LeaveRequest>
+     */
+    public function recentRequestsForEmployee(int $employeeId, int $limit): array
+    {
+        return LeaveRequest::query()
+            ->where('employee_id', $employeeId)
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->all();
+    }
+
+    public function toData(LeaveRequest $request): LeaveRequestData
+    {
+        $employeeId = (int) $request->getAttribute('employee_id');
+        $leaveTypeId = (int) $request->getAttribute('leave_type_id');
+
+        return $this->toDataWithNames(
+            $request,
+            $this->employees->findById($employeeId)?->name,
+            $this->leaveTypes->findActiveById($leaveTypeId)?->name,
+        );
+    }
+
+    /**
+     * @param  array<int, string>  $leaveTypeNames
+     */
+    public function toDataWithoutEmployeeLookup(LeaveRequest $request, array $leaveTypeNames): LeaveRequestData
+    {
+        $leaveTypeId = (int) $request->getAttribute('leave_type_id');
+
+        return $this->toDataWithNames($request, null, $leaveTypeNames[$leaveTypeId] ?? null);
+    }
+
+    /**
+     * @param  Builder<LeaveRequest>  $query
+     */
+    private function countsForQuery(Builder $query): LeaveRequestCounts
+    {
+        $counts = $query
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -145,23 +197,18 @@ final class LeaveRequestRepository
         );
     }
 
-    public function toData(LeaveRequest $request): LeaveRequestData
+    private function toDataWithNames(LeaveRequest $request, ?string $employeeName, ?string $leaveTypeName): LeaveRequestData
     {
         $startDate = $request->getAttribute('start_date');
         $endDate = $request->getAttribute('end_date');
         $submittedAt = $request->getAttribute('submitted_at');
         $status = $request->getAttribute('status');
         $days = $request->getAttribute('days');
-        $employeeId = (int) $request->getAttribute('employee_id');
-        $leaveTypeId = (int) $request->getAttribute('leave_type_id');
-
-        $employee = $this->employees->findById($employeeId);
-        $leaveType = $this->leaveTypes->findActiveById($leaveTypeId);
 
         return new LeaveRequestData(
             id: (int) $request->getKey(),
-            employeeId: $employeeId,
-            leaveTypeId: $leaveTypeId,
+            employeeId: (int) $request->getAttribute('employee_id'),
+            leaveTypeId: (int) $request->getAttribute('leave_type_id'),
             startDate: $startDate instanceof CarbonInterface ? CarbonImmutable::instance($startDate) : CarbonImmutable::parse((string) $startDate),
             endDate: $endDate instanceof CarbonInterface ? CarbonImmutable::instance($endDate) : CarbonImmutable::parse((string) $endDate),
             reason: (string) $request->getAttribute('reason'),
@@ -171,8 +218,8 @@ final class LeaveRequestRepository
             days: (float) $days,
             status: $status instanceof RequestStatus ? $status : RequestStatus::from((string) $status),
             submittedAt: $submittedAt instanceof CarbonInterface ? CarbonImmutable::instance($submittedAt) : null,
-            employeeName: $employee?->name,
-            leaveTypeName: $leaveType?->name,
+            employeeName: $employeeName,
+            leaveTypeName: $leaveTypeName,
         );
     }
 }

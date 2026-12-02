@@ -8,6 +8,7 @@ use App\Filament\Resources\LeaveRequests\Pages\ListLeaveRequests;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Modules\Employee\Models\Employee;
 use Modules\Leave\Models\LeaveRequest;
 use Tests\TestCase;
 
@@ -18,7 +19,8 @@ class LeaveRequestResourceTest extends TestCase
     public function test_admin_can_list_leave_requests(): void
     {
         $admin = User::factory()->admin()->create();
-        $request = LeaveRequest::factory()->create();
+        $employee = Employee::factory()->create(['user_id' => $admin->id]);
+        $request = LeaveRequest::factory()->create(['employee_id' => $employee->id]);
 
         $this->actingAs($admin);
 

@@ -14,12 +14,18 @@
             --muted: #64748b;
             --line: #e2e8f0;
             --canvas: #f8faff;
+            /* tinggi header: padding 20px x2 + tombol 44px + border 1px */
+            --header-h: 85px;
         }
 
         *, *::before, *::after { box-sizing: border-box; }
 
         body {
             margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
             background: var(--canvas);
             color: var(--text);
             font-family: Inter, "Segoe UI", Arial, sans-serif;
@@ -29,6 +35,13 @@
         a { color: inherit; text-decoration: none; }
 
         :focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
+
+        #konten {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
 
         .skip-link {
             position: fixed;
@@ -49,6 +62,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
+            width: 100%;
             max-width: 1200px;
             margin: 0 auto;
             padding: 20px 24px;
@@ -92,18 +106,25 @@
 
         .lp-secondary { border: 1px solid #d4def0; background: #fff; color: #1741a5; }
 
+        /* Hero mengisi tepat sisa layar di bawah header; isinya di tengah vertikal */
         .lp-hero {
             position: relative;
             display: grid;
+            width: 100%;
             max-width: 1200px;
+            min-height: calc(100vh - var(--header-h));
+            min-height: calc(100dvh - var(--header-h));
             margin: 0 auto;
             gap: 48px;
-            padding: 64px 24px 80px;
+            padding: 48px 24px;
+            align-items: center;
+            align-content: center;
         }
 
         .lp-hero::before {
             position: absolute;
             inset: 0 0 auto 38%;
+            height: 100%;
             content: "";
             background: radial-gradient(ellipse at 65% 35%, #e3ebff 0%, #f8faff 55%);
             pointer-events: none;
@@ -206,9 +227,9 @@
 
         .lp-note::before { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--brand); content: ""; }
 
-        .lp-explore { border-top: 1px solid #e5eaf3; background: #fff; }
+        .lp-explore { width: 100%; border-top: 1px solid #e5eaf3; background: #fff; }
 
-        .lp-explore-inner { max-width: 1200px; margin: 0 auto; padding: 72px 24px 80px; }
+        .lp-explore-inner { width: 100%; max-width: 1200px; margin: 0 auto; padding: 72px 24px 80px; }
 
         .lp-eyebrow { margin-bottom: 12px; color: #526075; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
 
@@ -228,16 +249,17 @@
 
         .lp-feature p { margin: 0; color: var(--muted); font-size: 13px; }
 
-        footer { border-top: 1px solid #e5eaf3; background: #fff; padding: 24px; color: var(--muted); font-size: 12px; text-align: center; }
+        footer { width: 100%; border-top: 1px solid #e5eaf3; background: #fff; padding: 24px; color: var(--muted); font-size: 12px; text-align: center; }
 
         @media (min-width: 900px) {
-            .lp-hero { grid-template-columns: 1.05fr .95fr; align-items: center; gap: 64px; padding-top: 80px; }
+            .lp-hero { grid-template-columns: 1.05fr .95fr; gap: 64px; }
         }
 
         @media (max-width: 639px) {
+            :root { --header-h: 77px; }
             .lp-header { padding: 16px; }
             .lp-hero, .lp-explore-inner { padding-right: 16px; padding-left: 16px; }
-            .lp-hero { padding-top: 48px; padding-bottom: 56px; }
+            .lp-hero { padding-top: 40px; padding-bottom: 48px; }
             .lp-hero::before { inset: 0; opacity: .5; }
             .lp-preview::before { inset: -10px; }
             .lp-card { padding: 20px; }
@@ -250,7 +272,6 @@
     </style>
 </head>
 <body>
-    <a class="skip-link" href="#konten">Lewati ke konten</a>
 
     <header class="lp-header">
         <a class="lp-brand" href="/" aria-label="HRIS, halaman awal">

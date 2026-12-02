@@ -31,6 +31,15 @@
             @enderror
         </div>
 
+        <label class="flex items-center gap-2 text-sm text-slate-700">
+            <input
+                type="checkbox"
+                wire:model="remember"
+                class="h-4 w-4 rounded border-slate-300 text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            >
+            Ingat saya
+        </label>
+
         <button
             type="submit"
             class="rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"

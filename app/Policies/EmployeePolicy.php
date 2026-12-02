@@ -32,12 +32,12 @@ class EmployeePolicy
 
     public function delete(User $user, Employee $employee): bool
     {
-        return $this->role($user) === UserRole::SuperAdmin;
+        return false;
     }
 
     public function deleteAny(User $user): bool
     {
-        return $this->role($user) === UserRole::SuperAdmin;
+        return false;
     }
 
     public function restore(User $user, Employee $employee): bool

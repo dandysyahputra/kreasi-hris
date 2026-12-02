@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\User;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Modules\Identity\Enums\UserRole;
@@ -29,8 +31,27 @@ class UserForm
                     ->unique(ignoreRecord: true),
                 Select::make('role')
                     ->label('Peran')
-                    ->options(UserRole::class)
-                    ->default(UserRole::Employee->value)
+                    ->options(function (): array {
+                        $user = Auth::user();
+
+                        if (! $user instanceof User) {
+                            return [UserRole::Employee->value => UserRole::Employee->label()];
+                        }
+
+                        $rawRole = $user->getAttribute('role');
+                        $role = $rawRole instanceof UserRole ? $rawRole : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
+
+                        if ($role === UserRole::SuperAdmin) {
+                            return collect(UserRole::cases())->mapWithKeys(fn (UserRole $r) => [$r->value => $r->label()])->all();
+                        }
+
+                        if ($role === UserRole::Admin) {
+                            return [UserRole::Employee->value => UserRole::Employee->label()];
+                        }
+
+                        return [UserRole::Employee->value => UserRole::Employee->label()];
+                    })
+                    ->default(fn () => UserRole::Employee->value)
                     ->required()
                     ->native(false),
                 TextInput::make('password')

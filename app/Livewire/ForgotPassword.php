@@ -6,8 +6,10 @@ namespace App\Livewire;
 
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Support\Facades\Password;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+#[Layout('layouts::guest')]
 final class ForgotPassword extends Component
 {
     public string $email = '';

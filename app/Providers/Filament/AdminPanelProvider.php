@@ -47,6 +47,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->userMenu(false)
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): View => view('filament.components.sidebar-logout'))
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

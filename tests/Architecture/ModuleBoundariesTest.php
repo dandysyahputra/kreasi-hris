@@ -25,7 +25,7 @@ final class ModuleBoundariesTest extends TestCase
         'Identity' => [],
         'Employee' => ['Identity'],
         'Leave' => ['Employee', 'Document', 'Notification', 'Identity'],
-        'Notification' => [],
+        'Notification' => ['Employee', 'Identity', 'Leave'],
         'Document' => [],
         'Ai' => ['Employee', 'Leave'],
     ];

@@ -110,6 +110,11 @@ final class LeaveRequestService implements LeaveRequestContract
         return $this->requests->countsByStatus();
     }
 
+    public function countsByStatusForEmployee(int $employeeId): LeaveRequestCounts
+    {
+        return $this->requests->countsByStatusForEmployee($employeeId);
+    }
+
     /**
      * @return list<LeaveRequestData>
      */
@@ -118,6 +123,29 @@ final class LeaveRequestService implements LeaveRequestContract
         $models = $this->requests->requestsForEmployee($employeeId);
 
         return array_map(fn ($model) => $this->requests->toData($model), $models);
+    }
+
+    /**
+     * @return list<LeaveRequestData>
+     */
+    public function recentForEmployee(int $employeeId, int $limit = 5): array
+    {
+        $models = $this->requests->recentRequestsForEmployee($employeeId, max(1, $limit));
+
+        if ($models === []) {
+            return [];
+        }
+
+        $leaveTypeNames = [];
+
+        foreach ($this->leaveTypes->activeTypes() as $leaveType) {
+            $leaveTypeNames[$leaveType->id] = $leaveType->name;
+        }
+
+        return array_map(
+            fn ($model) => $this->requests->toDataWithoutEmployeeLookup($model, $leaveTypeNames),
+            $models,
+        );
     }
 
     /**

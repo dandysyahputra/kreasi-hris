@@ -47,10 +47,17 @@ interface LeaveRequestContract
 
     public function countsByStatus(): LeaveRequestCounts;
 
+    public function countsByStatusForEmployee(int $employeeId): LeaveRequestCounts;
+
     /**
      * @return list<LeaveRequestData>
      */
     public function forEmployee(int $employeeId): array;
+
+    /**
+     * @return list<LeaveRequestData>
+     */
+    public function recentForEmployee(int $employeeId, int $limit = 5): array;
 
     /**
      * @return list<LeaveRequestData>

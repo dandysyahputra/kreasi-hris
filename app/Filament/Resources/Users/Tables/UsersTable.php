@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Models\User;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -11,6 +12,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
 use Modules\Identity\Enums\UserRole;
 
 class UsersTable
@@ -56,7 +58,19 @@ class UsersTable
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->visible(function (): bool {
+                        $user = Auth::user();
+
+                        if (! $user instanceof User) {
+                            return false;
+                        }
+
+                        $rawRole = $user->getAttribute('role');
+                        $role = $rawRole instanceof UserRole ? $rawRole : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
+
+                        return $role === UserRole::SuperAdmin;
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
