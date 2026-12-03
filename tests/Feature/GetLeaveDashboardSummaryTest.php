@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Employee\Models\Employee;
 use Modules\Leave\Database\Seeders\LeaveTypeSeeder;
+use Modules\Leave\DTOs\LeaveRequestData;
 use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveBalanceEntry;
 use Modules\Leave\Models\LeaveRequest;
@@ -91,6 +92,46 @@ final class GetLeaveDashboardSummaryTest extends TestCase
 
         $this->assertSame(0, $summary->activeEmployeeCount);
         $this->assertSame(0.0, $summary->annualLeaveBalance);
+    }
+
+    public function test_summary_returns_latest_company_requests_and_excludes_drafts(): void
+    {
+        $this->seed(LeaveTypeSeeder::class);
+
+        $olderUser = User::factory()->create(['name' => 'Karyawan Lama']);
+        $olderEmployee = Employee::factory()->for($olderUser)->create();
+        $newerUser = User::factory()->create(['name' => 'Karyawan Baru']);
+        $newerEmployee = Employee::factory()->for($newerUser)->create();
+        $annualLeave = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+
+        $olderRequest = LeaveRequest::factory()->create([
+            'employee_id' => $olderEmployee->id,
+            'leave_type_id' => $annualLeave->id,
+            'status' => RequestStatus::Submitted->value,
+            'submitted_at' => CarbonImmutable::parse('2026-11-01 09:00:00'),
+        ]);
+        $newerRequest = LeaveRequest::factory()->create([
+            'employee_id' => $newerEmployee->id,
+            'leave_type_id' => $annualLeave->id,
+            'status' => RequestStatus::Approved->value,
+            'submitted_at' => CarbonImmutable::parse('2026-11-03 09:00:00'),
+        ]);
+        LeaveRequest::factory()->create([
+            'employee_id' => $newerEmployee->id,
+            'leave_type_id' => $annualLeave->id,
+            'status' => RequestStatus::Draft->value,
+            'submitted_at' => CarbonImmutable::parse('2026-11-05 09:00:00'),
+        ]);
+
+        $summary = $this->app->make(GetLeaveDashboardSummary::class)->handle();
+
+        $this->assertCount(2, $summary->recentRequests);
+        $this->assertSame([$newerRequest->id, $olderRequest->id], array_map(
+            static fn (LeaveRequestData $request): int => $request->id,
+            $summary->recentRequests,
+        ));
+        $this->assertSame('Karyawan Baru', $summary->recentRequests[0]->employeeName);
+        $this->assertSame($annualLeave->name, $summary->recentRequests[0]->leaveTypeName);
     }
 
     public function test_dashboard_renders_company_level_employee_metrics(): void

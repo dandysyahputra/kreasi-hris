@@ -23,6 +23,7 @@ use Modules\Leave\DTOs\LeaveRequestData;
 use Modules\Leave\DTOs\LeaveRequestDecisionData;
 use Modules\Leave\DTOs\LeaveRequestPageData;
 use Modules\Leave\DTOs\LeaveRequestPreviewData;
+use Modules\Leave\DTOs\ReassignLeaveApproverData;
 use Modules\Leave\DTOs\RejectLeaveRequestData;
 use Modules\Leave\DTOs\RespondToBackupRequestData;
 use Modules\Leave\DTOs\SubmitLeaveRequestData;
@@ -217,7 +218,7 @@ final class LeaveRequestService implements LeaveRequestContract
         UserRole $actorRole,
         string $reason,
     ): void {
-        $this->reassignApprover->handle(new \Modules\Leave\DTOs\ReassignLeaveApproverData(
+        $this->reassignApprover->handle(new ReassignLeaveApproverData(
             requestId: $requestId,
             newApproverEmployeeId: $newApproverEmployeeId,
             actorUserId: $actorUserId,
@@ -318,6 +319,19 @@ final class LeaveRequestService implements LeaveRequestContract
 
         return array_map(
             fn ($model) => $this->requests->toDataWithoutEmployeeLookup($model, $leaveTypeNames),
+            $models,
+        );
+    }
+
+    /**
+     * @return list<LeaveRequestData>
+     */
+    public function recentForCompany(int $limit = 5): array
+    {
+        $models = $this->requests->recentRequestsForCompany(max(1, $limit));
+
+        return array_map(
+            fn (LeaveRequest $model): LeaveRequestData => $this->requests->toData($model),
             $models,
         );
     }

@@ -55,7 +55,6 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => route('portal.dashboard')),
             ])
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): View => view('filament.components.sidebar-logout'))
-            ->renderHook(PanelsRenderHook::SIDEBAR_START, fn (): View => view('filament.components.brand-logo'))
             ->renderHook(PanelsRenderHook::TOPBAR_START, fn (): View => view('filament.components.topbar-context'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.components.admin-style'))
             ->databaseNotifications()

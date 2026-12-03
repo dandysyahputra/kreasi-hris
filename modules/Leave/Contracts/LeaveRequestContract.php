@@ -116,6 +116,11 @@ interface LeaveRequestContract
     /**
      * @return list<LeaveRequestData>
      */
+    public function recentForCompany(int $limit = 5): array;
+
+    /**
+     * @return list<LeaveRequestData>
+     */
     public function pendingDirectReports(int $actorUserId, UserRole $actorRole): array;
 
     /**

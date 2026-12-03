@@ -8,6 +8,10 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
+use Modules\Leave\Database\Seeders\LeaveTypeSeeder;
+use Modules\Leave\Enums\RequestStatus;
+use Modules\Leave\Models\LeaveRequest;
+use Modules\Leave\Models\LeaveType;
 use Tests\TestCase;
 
 final class AdminPanelAccessTest extends TestCase
@@ -21,8 +25,33 @@ final class AdminPanelAccessTest extends TestCase
         $this->actingAs($user)
             ->get('/admin')
             ->assertOk()
-            ->assertSee('Administrasi HR')
-            ->assertSee('Akses cepat');
+            ->assertSee('Dashboard')
+            ->assertSee('Ringkasan perusahaan')
+            ->assertSee('Aksi cepat')
+            ->assertSee('Aktivitas terbaru');
+    }
+
+    public function test_admin_dashboard_shows_latest_company_request(): void
+    {
+        $this->seed(LeaveTypeSeeder::class);
+
+        $admin = User::factory()->superAdmin()->create();
+        $employeeUser = User::factory()->create(['name' => 'Karyawan Dashboard']);
+        $employee = Employee::factory()->for($employeeUser)->create();
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+
+        LeaveRequest::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted->value,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('Karyawan Dashboard')
+            ->assertSee($leaveType->name)
+            ->assertSee('Diajukan');
     }
 
     public function test_admin_panel_user_menu_links_to_the_employee_portal(): void

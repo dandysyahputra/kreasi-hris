@@ -39,6 +39,7 @@ final class GetLeaveDashboardSummary
             rejected: $counts->rejected,
             activeEmployeeCount: count($activeEmployees),
             annualLeaveBalance: $annualLeaveBalance,
+            recentRequests: $this->leaveRequests->recentForCompany(),
         );
     }
 }

@@ -6,6 +6,7 @@ namespace Modules\Leave\Actions;
 
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Employee\Contracts\EmployeeContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
@@ -16,7 +17,6 @@ use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveBalanceEntry;
 use Modules\Leave\Models\LeaveRequest;
 use Modules\Leave\Models\LeaveType;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final class LeaveRequestRepository
 {
@@ -298,6 +298,25 @@ final class LeaveRequestRepository
     {
         return LeaveRequest::query()
             ->where('employee_id', $employeeId)
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->all();
+    }
+
+    /**
+     * @return list<LeaveRequest>
+     */
+    public function recentRequestsForCompany(int $limit): array
+    {
+        return LeaveRequest::query()
+            ->whereIn('status', [
+                RequestStatus::Submitted,
+                RequestStatus::Approved,
+                RequestStatus::Rejected,
+                RequestStatus::Cancelled,
+            ])
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->limit($limit)
