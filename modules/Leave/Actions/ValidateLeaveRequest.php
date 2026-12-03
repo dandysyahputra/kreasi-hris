@@ -156,14 +156,18 @@ final class ValidateLeaveRequest
         $quotaUsed = null;
         $quotaRemaining = null;
 
+        $occurrenceUsed = $unit === LeaveUnit::Occurrence
+            ? $this->requests->usedDays($data->employeeId, $data->leaveTypeId, $data->startDate, $data->startDate)
+            : null;
+
+        if ($occurrenceUsed !== null && $occurrenceUsed > 0.0) {
+            $errors['startDate'] = 'Jenis ini hanya boleh satu kejadian per hari.';
+        }
+
         if ($leaveType->quotaLimit !== null && $quotaPeriod !== null) {
             $period = $quotaPeriod;
             if ($period === QuotaPeriod::Occurrence) {
-                $quotaUsed = $this->requests->usedDays($data->employeeId, $data->leaveTypeId, $data->startDate, $data->startDate);
-
-                if ($quotaUsed > 0.0) {
-                    $errors['startDate'] = 'Jenis ini hanya boleh satu kejadian per hari.';
-                }
+                $quotaUsed = $occurrenceUsed ?? 0.0;
             } else {
                 $windowStart = $period === QuotaPeriod::Month
                     ? $data->startDate->startOfMonth()

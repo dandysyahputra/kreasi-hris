@@ -293,6 +293,27 @@ class SubmitLeaveRequestTest extends TestCase
         );
     }
 
+    public function test_monthly_occurrence_type_blocks_a_second_request_on_the_same_day(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = LeaveType::factory()->lateArrival()->create();
+        LeaveRequest::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'start_date' => '2026-12-04',
+            'end_date' => '2026-12-04',
+            'days' => 1,
+            'status' => RequestStatus::Submitted,
+        ]);
+
+        $preview = $this->app->make(LeaveRequestContract::class)->preview(
+            $this->submitData($employee, $leaveType, '2026-12-04', '2026-12-04', '10:00'),
+        );
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Jenis ini hanya boleh satu kejadian per hari.', $preview->errors['startDate'] ?? null);
+    }
+
     public function test_rejected_and_cancelled_requests_do_not_consume_quota(): void
     {
         $employee = Employee::factory()->create();
@@ -347,7 +368,7 @@ class SubmitLeaveRequestTest extends TestCase
         ]);
 
         $preview = $this->app->make(LeaveRequestContract::class)->preview(
-            $this->submitData($employee, $leaveType),
+            $this->submitData($employee, $leaveType, '2026-12-04', '2026-12-04'),
         );
 
         $this->assertFalse($preview->valid);
@@ -357,7 +378,7 @@ class SubmitLeaveRequestTest extends TestCase
         $this->expectExceptionMessage('Jenis ini hanya boleh satu kejadian per hari.');
 
         $this->app->make(LeaveRequestContract::class)->submit(
-            $this->submitData($employee, $leaveType),
+            $this->submitData($employee, $leaveType, '2026-12-04', '2026-12-04'),
         );
     }
 

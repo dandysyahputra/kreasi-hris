@@ -173,7 +173,7 @@ class PortalLeaveRequestsTest extends TestCase
             'reason' => 'Rahasia tahunan',
             'status' => RequestStatus::Submitted,
         ]);
-        $this->createRequest($employee, $sick, [
+        $sickRequest = $this->createRequest($employee, $sick, [
             'reason' => 'Rahasia sakit',
             'status' => RequestStatus::Submitted,
         ]);
@@ -182,13 +182,13 @@ class PortalLeaveRequestsTest extends TestCase
 
         Livewire::test(MyLeaveRequests::class)
             ->set('searchFilter', '#'.$annualRequest->id)
-            ->assertSee('Cuti Tahunan Khusus')
-            ->assertDontSee('Izin Sakit Khusus')
+            ->assertSee(route('leave-requests.show', ['leaveRequest' => $annualRequest->id]), false)
+            ->assertDontSee(route('leave-requests.show', ['leaveRequest' => $sickRequest->id]), false)
             ->assertDontSee('Rahasia tahunan')
             ->set('searchFilter', '')
             ->set('leaveTypeFilter', (string) $sick->id)
-            ->assertSee('Izin Sakit Khusus')
-            ->assertDontSee('Cuti Tahunan Khusus')
+            ->assertSee(route('leave-requests.show', ['leaveRequest' => $sickRequest->id]), false)
+            ->assertDontSee(route('leave-requests.show', ['leaveRequest' => $annualRequest->id]), false)
             ->assertDontSee('Rahasia sakit');
     }
 
@@ -197,8 +197,10 @@ class PortalLeaveRequestsTest extends TestCase
         [$user, $employee] = $this->makeEmployee();
         $type = LeaveType::factory()->create();
 
+        $requests = [];
+
         foreach (range(1, 11) as $number) {
-            $this->createRequest($employee, $type, [
+            $requests[$number] = $this->createRequest($employee, $type, [
                 'reason' => 'Cuti '.str_pad((string) $number, 2, '0', STR_PAD_LEFT),
                 'status' => RequestStatus::Submitted,
                 'submitted_at' => '2026-11-'.str_pad((string) $number, 2, '0', STR_PAD_LEFT).' 09:00:00',
@@ -208,11 +210,11 @@ class PortalLeaveRequestsTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(MyLeaveRequests::class)
-            ->assertSee('Cuti 11')
-            ->assertDontSee('Cuti 01')
+            ->assertSee(route('leave-requests.show', ['leaveRequest' => $requests[11]->id]), false)
+            ->assertDontSee(route('leave-requests.show', ['leaveRequest' => $requests[1]->id]), false)
             ->call('gotoPage', 2)
-            ->assertSee('Cuti 01')
-            ->assertDontSee('Cuti 11');
+            ->assertSee(route('leave-requests.show', ['leaveRequest' => $requests[1]->id]), false)
+            ->assertDontSee(route('leave-requests.show', ['leaveRequest' => $requests[11]->id]), false);
     }
 
     public function test_detail_is_visible_to_owner_and_hidden_from_other_employee(): void

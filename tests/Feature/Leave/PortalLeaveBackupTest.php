@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Leave;
 
+use App\Livewire\Beranda;
 use App\Livewire\LeaveRequestDetail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -164,6 +165,62 @@ final class PortalLeaveBackupTest extends TestCase
             'id' => $request->id,
             'backup_status' => 'declined',
         ]);
+    }
+
+    public function test_assigned_backup_can_accept_from_beranda(): void
+    {
+        $backupUser = User::factory()->create();
+        $backup = Employee::factory()->for($backupUser)->create(['is_active' => true]);
+        $requester = Employee::factory()->create(['is_active' => true]);
+        $leaveType = LeaveType::factory()->create(['requires_backup' => true]);
+        $request = LeaveRequest::factory()->create([
+            'employee_id' => $requester->id,
+            'leave_type_id' => $leaveType->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-11',
+            'status' => 'submitted',
+            'backup_employee_id' => $backup->id,
+            'backup_status' => 'pending',
+        ]);
+
+        Livewire::actingAs($backupUser)
+            ->test(Beranda::class)
+            ->call('openBackupResponseModal', $request->id, true)
+            ->assertSet('backupResponseModalOpen', true)
+            ->call('respondToBackup')
+            ->assertSet('backupResponseModalOpen', false)
+            ->assertSee('Permintaan pengganti diterima.');
+
+        $this->assertSame('accepted', $request->fresh()->getAttribute('backup_status'));
+        $this->assertNotNull($request->fresh()->getAttribute('backup_responded_at'));
+    }
+
+    public function test_assigned_backup_can_decline_from_beranda(): void
+    {
+        $backupUser = User::factory()->create();
+        $backup = Employee::factory()->for($backupUser)->create(['is_active' => true]);
+        $requester = Employee::factory()->create(['is_active' => true]);
+        $leaveType = LeaveType::factory()->create(['requires_backup' => true]);
+        $request = LeaveRequest::factory()->create([
+            'employee_id' => $requester->id,
+            'leave_type_id' => $leaveType->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-11',
+            'status' => 'submitted',
+            'backup_employee_id' => $backup->id,
+            'backup_status' => 'pending',
+        ]);
+
+        Livewire::actingAs($backupUser)
+            ->test(Beranda::class)
+            ->call('openBackupResponseModal', $request->id, false)
+            ->assertSet('backupResponseModalOpen', true)
+            ->call('respondToBackup')
+            ->assertSet('backupResponseModalOpen', false)
+            ->assertSee('Permintaan pengganti ditolak.');
+
+        $this->assertSame('declined', $request->fresh()->getAttribute('backup_status'));
+        $this->assertNotNull($request->fresh()->getAttribute('backup_responded_at'));
     }
 
     public function test_admin_can_change_backup_through_the_contract_with_a_confirmation_note(): void

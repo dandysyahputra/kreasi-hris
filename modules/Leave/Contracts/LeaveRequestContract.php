@@ -121,7 +121,7 @@ interface LeaveRequestContract
     /**
      * @return list<LeaveRequestData>
      */
-    public function pendingDirectReports(int $actorUserId, UserRole $actorRole): array;
+    public function pendingDirectReports(int $employeeId): array;
 
     /**
      * @return list<LeaveRequestDecisionData>

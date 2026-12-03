@@ -42,10 +42,6 @@ class EditUser extends EditRecord
             return $data;
         }
 
-        if (filled($data['password'] ?? null)) {
-            $data['remember_token'] = null;
-        }
-
         $rawRole = $user->getAttribute('role');
         $actorRole = $rawRole instanceof UserRole ? $rawRole : UserRole::tryFrom(is_string($rawRole) ? $rawRole : '');
         $targetRole = UserRole::tryFrom((string) ($data['role'] ?? ''));

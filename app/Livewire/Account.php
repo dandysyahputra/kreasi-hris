@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use Modules\Employee\Contracts\EmployeeContract;
-use Modules\Leave\Actions\RecordAuditLog;
+use Modules\Leave\Contracts\RecordAuditLogContract;
 
 final class Account extends Component
 {
@@ -48,7 +48,7 @@ final class Account extends Component
         $this->approverName = $approver === null ? 'Belum ditentukan' : $approver->name;
     }
 
-    public function changePassword(RecordAuditLog $auditLog): void
+    public function changePassword(RecordAuditLogContract $auditLog): void
     {
         $this->validate([
             'current_password' => ['required', 'current_password'],
@@ -70,7 +70,7 @@ final class Account extends Component
                 ->delete();
         }
 
-        $auditLog->handle(
+        $auditLog->record(
             action: 'identity.password.changed',
             auditable: $user,
             before: ['password_changed' => false],

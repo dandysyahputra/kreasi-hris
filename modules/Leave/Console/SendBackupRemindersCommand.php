@@ -11,8 +11,7 @@ use Modules\Leave\DTOs\LeaveRequestEventData;
 use Modules\Leave\Enums\BackupStatus;
 use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveRequest;
-use Modules\Notification\Actions\BuildLeaveNotificationPayload;
-use Modules\Notification\Actions\SendLeaveNotification;
+use Modules\Notification\Contracts\SendLeaveBackupReminderContract;
 use Modules\Notification\DTOs\LeaveNotificationRecipientData;
 
 final class SendBackupRemindersCommand extends Command
@@ -23,8 +22,7 @@ final class SendBackupRemindersCommand extends Command
 
     public function handle(
         EmployeeContract $employees,
-        BuildLeaveNotificationPayload $payloads,
-        SendLeaveNotification $sender,
+        SendLeaveBackupReminderContract $reminders,
     ): int {
         $dateOption = $this->option('date');
         $tomorrow = is_string($dateOption) && $dateOption !== ''
@@ -36,8 +34,8 @@ final class SendBackupRemindersCommand extends Command
 
         $models = LeaveRequest::query()
             ->where('status', RequestStatus::Approved->value)
-            ->where('start_date', '<=', $endOfDay->toDateString())
-            ->where('end_date', '>=', $startOfDay->toDateString())
+            ->where('start_date', '<=', $endOfDay->toDateTimeString())
+            ->where('end_date', '>=', $startOfDay->toDateTimeString())
             ->whereNotNull('backup_employee_id')
             ->where('backup_status', BackupStatus::Accepted->value)
             ->whereNull('backup_reminded_at')
@@ -53,7 +51,7 @@ final class SendBackupRemindersCommand extends Command
                 continue;
             }
 
-            $payload = $payloads->handle(
+            $sent = $reminders->send(
                 new LeaveRequestEventData(
                     requestId: (int) $model->getKey(),
                     employeeId: (int) $model->getAttribute('employee_id'),
@@ -62,21 +60,16 @@ final class SendBackupRemindersCommand extends Command
                     decisionId: null,
                     actorUserId: null,
                 ),
-                'Pengingat Pengganti Cuti',
-                'Anda ditetapkan sebagai pengganti untuk pengajuan yang dimulai besok.',
-            );
-
-            if ($payload === null) {
-                continue;
-            }
-
-            $sender->handle([
                 new LeaveNotificationRecipientData(
                     userId: $backup->userId,
                     email: $backup->email,
                     name: $backup->name,
                 ),
-            ], $payload);
+            );
+
+            if (! $sent) {
+                continue;
+            }
 
             $model->setAttribute('backup_reminded_at', CarbonImmutable::now());
             $model->save();

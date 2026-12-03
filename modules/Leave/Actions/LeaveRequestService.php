@@ -27,7 +27,9 @@ use Modules\Leave\DTOs\ReassignLeaveApproverData;
 use Modules\Leave\DTOs\RejectLeaveRequestData;
 use Modules\Leave\DTOs\RespondToBackupRequestData;
 use Modules\Leave\DTOs\SubmitLeaveRequestData;
+use Modules\Leave\Enums\BackupStatus;
 use Modules\Leave\Enums\QuotaPeriod;
+use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveRequest;
 use Modules\Leave\Models\LeaveRequestDecision;
 use Modules\Leave\Policies\LeaveRequestPolicy;
@@ -339,15 +341,9 @@ final class LeaveRequestService implements LeaveRequestContract
     /**
      * @return list<LeaveRequestData>
      */
-    public function pendingDirectReports(int $actorUserId, UserRole $actorRole): array
+    public function pendingDirectReports(int $employeeId): array
     {
-        $actor = $this->employees->findByUserId($actorUserId);
-
-        if ($actor === null || ! $actor->isActive) {
-            return [];
-        }
-
-        $models = $this->requests->submittedRequestsForApprover($actor->id);
+        $models = $this->requests->submittedRequestsForApprover($employeeId);
 
         return array_map(fn ($model) => $this->requests->toData($model), $models);
     }
@@ -448,10 +444,15 @@ final class LeaveRequestService implements LeaveRequestContract
 
         $models = LeaveRequest::query()
             ->where('backup_employee_id', $employee->id)
-            ->whereNotNull('backup_employee_id')
+            ->where('backup_status', BackupStatus::Pending->value)
+            ->whereIn('status', [RequestStatus::Submitted->value, RequestStatus::Approved->value])
             ->orderByDesc('submitted_at')
             ->get()
             ->all();
+
+        if ($models === []) {
+            return [];
+        }
 
         $leaveTypeIds = array_unique(array_map(
             fn ($model) => (int) $model->getAttribute('leave_type_id'),

@@ -2,7 +2,7 @@
 
 Purpose: In-app and email notifications triggered by domain events.
 
-Public API (implemented): `Contracts\LeaveNotificationRecipientResolverContract`, `DTOs\LeaveNotificationRecipientData`, `DTOs\LeaveNotificationPayloadData`. Notifications and listeners are internal.
+Public API (implemented): `Contracts\LeaveNotificationRecipientResolverContract`, `Contracts\SendLeaveBackupReminderContract`, `DTOs\LeaveNotificationRecipientData`, `DTOs\LeaveNotificationPayloadData`. Notifications and listeners are internal.
 
 Owns: Notification handling code and listeners for Leave events. Only Laravel's built-in `notifications` table is used; there are no delivery-log or preference tables.
 

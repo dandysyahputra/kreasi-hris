@@ -4,12 +4,15 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test:e2e": "php vendor/bin/pest --testsuite=Browser",
+        "test:e2e:setup": "playwright install chromium"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
+        "playwright": "latest",
         "tailwindcss": "^4.0.0",
         "vite": "^8.0.0"
     },

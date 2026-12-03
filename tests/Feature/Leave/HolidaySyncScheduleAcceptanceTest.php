@@ -21,6 +21,7 @@ final class HolidaySyncScheduleAcceptanceTest extends TestCase
         $schedule = Artisan::output();
 
         $this->assertStringContainsString('leave:grant-annual-entitlements', $schedule);
+        $this->assertStringContainsString('leave:send-backup-reminders', $schedule);
         $this->assertStringContainsString('queue:work --stop-when-empty', $schedule);
         $this->assertStringNotContainsString('leave:sync-holidays', $schedule);
     }

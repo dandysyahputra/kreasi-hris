@@ -7,16 +7,16 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Modules\Leave\Actions\RecordAuditLog;
+use Modules\Leave\Contracts\RecordAuditLogContract;
 
 final class PortalLogoutController
 {
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request, RecordAuditLogContract $auditLog): RedirectResponse
     {
         $user = Auth::guard('web')->user();
 
         if ($user instanceof \App\Models\User) {
-            app(RecordAuditLog::class)->handle(
+            $auditLog->record(
                 action: 'identity.logout',
                 auditable: $user,
                 before: ['authenticated' => true],

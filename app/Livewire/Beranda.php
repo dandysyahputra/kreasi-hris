@@ -7,20 +7,23 @@ namespace App\Livewire;
 use App\Actions\GetEmployeeDashboardSummary;
 use App\DTOs\EmployeeDashboardSummary;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use InvalidArgumentException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Modules\Ai\Contracts\AiLeaveRequestPrefillContract;
 use Modules\Employee\Contracts\EmployeeContract;
 use Modules\Leave\Contracts\LeaveRequestContract;
+use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\DTOs\BackupAssignmentData;
 use Modules\Leave\DTOs\LeaveRequestData;
+use Modules\Leave\DTOs\RespondToBackupRequestData;
 use Modules\Leave\Enums\BackupStatus;
 use Modules\Leave\Enums\RequestStatus;
-use Illuminate\Support\Facades\RateLimiter;
-use Modules\Ai\Contracts\AiLeaveRequestPrefillContract;
-use Modules\Leave\Contracts\LeaveTypeContract;
-use Carbon\CarbonImmutable;
 
 final class Beranda extends Component
 {
@@ -31,6 +34,17 @@ final class Beranda extends Component
     public ?string $aiError = null;
 
     public ?string $aiSuggestionMessage = null;
+
+    public bool $backupResponseModalOpen = false;
+
+    #[Locked]
+    public ?int $backupResponseRequestId = null;
+
+    public bool $backupResponseAccept = true;
+
+    public ?string $backupResponseError = null;
+
+    public ?string $backupResponseStatus = null;
 
     public function mount(): void
     {
@@ -65,16 +79,85 @@ final class Beranda extends Component
     #[Computed]
     public function pendingBackupCount(): int
     {
+        return count($this->pendingBackupAssignments);
+    }
+
+    /**
+     * @return list<BackupAssignmentData>
+     */
+    #[Computed]
+    public function pendingBackupAssignments(): array
+    {
         $userId = Auth::id();
 
         if ($userId === null || $this->resolveSummary()->employeeId === null) {
-            return 0;
+            return [];
         }
 
-        return count(array_filter(
+        return array_values(array_filter(
             app(LeaveRequestContract::class)->backupAssignmentsFor((int) $userId),
             static fn (BackupAssignmentData $assignment): bool => $assignment->backupStatus === BackupStatus::Pending->value,
         ));
+    }
+
+    public function openBackupResponseModal(int $requestId, bool $accept): void
+    {
+        $this->backupResponseError = null;
+        $this->backupResponseStatus = null;
+
+        foreach ($this->pendingBackupAssignments as $assignment) {
+            if ($assignment->requestId === $requestId) {
+                $this->backupResponseRequestId = $requestId;
+                $this->backupResponseAccept = $accept;
+                $this->backupResponseModalOpen = true;
+
+                return;
+            }
+        }
+
+        $this->backupResponseModalOpen = false;
+        $this->backupResponseRequestId = null;
+        $this->backupResponseError = 'Permintaan pengganti tidak ditemukan atau sudah ditanggapi.';
+    }
+
+    public function closeBackupResponseModal(): void
+    {
+        $this->backupResponseModalOpen = false;
+        $this->backupResponseRequestId = null;
+    }
+
+    public function respondToBackup(): void
+    {
+        $userId = Auth::id();
+        $requestId = $this->backupResponseRequestId;
+
+        abort_if($userId === null, 403);
+
+        if ($requestId === null) {
+            $this->backupResponseError = 'Pilih permintaan pengganti yang akan ditanggapi.';
+
+            return;
+        }
+
+        try {
+            app(LeaveRequestContract::class)->respondToBackup(new RespondToBackupRequestData(
+                requestId: $requestId,
+                actorUserId: (int) $userId,
+                accept: $this->backupResponseAccept,
+                note: null,
+            ));
+        } catch (InvalidArgumentException $exception) {
+            $this->backupResponseError = $exception->getMessage();
+
+            return;
+        }
+
+        unset($this->pendingBackupAssignments);
+        $this->backupResponseStatus = $this->backupResponseAccept
+            ? 'Permintaan pengganti diterima.'
+            : 'Permintaan pengganti ditolak.';
+        $this->backupResponseError = null;
+        $this->closeBackupResponseModal();
     }
 
     /**

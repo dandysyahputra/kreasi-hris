@@ -8,10 +8,10 @@ use App\Models\User;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\DB;
-use Modules\Leave\Actions\RecordAuditLog;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Modules\Leave\Contracts\RecordAuditLogContract;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -32,11 +32,11 @@ final class ResetPassword extends Component
         $this->email = (string) request('email', '');
     }
 
-    public function resetPassword(): ?RedirectResponse
+    public function resetPassword(RecordAuditLogContract $auditLog): ?RedirectResponse
     {
         $this->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', Password::defaults(), 'confirmed'],
+            'password' => ['required', 'string', PasswordRule::defaults(), 'confirmed'],
         ]);
 
         $status = Password::broker()->reset([
@@ -44,7 +44,7 @@ final class ResetPassword extends Component
             'password' => $this->password,
             'password_confirmation' => $this->password_confirmation,
             'token' => $this->token,
-        ], function (User $user, string $password): void {
+        ], function (User $user, string $password) use ($auditLog): void {
             $user->forceFill([
                 'password' => $password,
                 'remember_token' => null,
@@ -56,7 +56,7 @@ final class ResetPassword extends Component
                     ->delete();
             }
 
-            app(RecordAuditLog::class)->handle(
+            $auditLog->record(
                 action: 'identity.password.reset',
                 auditable: $user,
                 before: ['password_changed' => false],

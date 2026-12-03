@@ -119,6 +119,7 @@ final class AuditAcceptanceTest extends TestCase
         $target = User::factory()->create([
             'name' => 'Nama Lama',
             'password' => 'OldPassword123!',
+            'remember_token' => 'active-session-token',
         ]);
         $oldPasswordHash = $target->getRawOriginal('password');
 
@@ -149,6 +150,7 @@ final class AuditAcceptanceTest extends TestCase
         $this->assertArrayNotHasKey('password', $audit->afterData());
         $this->assertStringNotContainsString($oldPasswordHash, $auditData);
         $this->assertStringNotContainsString('NewPassword123!', $auditData);
+        $this->assertContains($target->fresh()->getRememberToken(), [null, '']);
     }
 
     public function test_r12_user_deletion_writes_an_audit_log_with_the_deleted_users_identity(): void

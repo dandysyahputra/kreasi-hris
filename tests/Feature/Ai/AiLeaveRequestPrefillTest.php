@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ai;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Ai\Actions\RedactAiPrefillInput;
 use Modules\Ai\Contracts\AiLeaveRequestPrefillContract;
 use Modules\Ai\DTOs\AiLeaveRequestPrefillData;
@@ -11,6 +12,8 @@ use Tests\TestCase;
 
 final class AiLeaveRequestPrefillTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_local_provider_prefills_late_arrival_without_persisting_request(): void
     {
         $suggestion = app(AiLeaveRequestPrefillContract::class)->prefill(

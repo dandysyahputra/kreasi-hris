@@ -25,6 +25,7 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^4.7",
+        "pestphp/pest-plugin-browser": "^4.0",
         "phpunit/phpunit": "^12.5.12"
     },
     "autoload": {
@@ -47,6 +48,7 @@
             "@php artisan key:generate",
             "@php artisan migrate --force",
             "npm install --ignore-scripts",
+            "npx playwright install chromium",
             "npm run build"
         ],
         "dev": [
@@ -55,6 +57,9 @@
         ],
         "test": [
             "@php vendor/bin/pest"
+        ],
+        "test:e2e": [
+            "@php vendor/bin/pest --testsuite=Browser"
         ],
         "lint": [
             "@php vendor/bin/pint --test"

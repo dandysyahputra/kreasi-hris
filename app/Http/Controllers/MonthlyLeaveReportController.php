@@ -9,12 +9,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Contracts\LeaveRequestContract;
-use Modules\Leave\Actions\RecordAuditLog;
+use Modules\Leave\Contracts\RecordAuditLogContract;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class MonthlyLeaveReportController
 {
-    public function __invoke(Request $request, LeaveRequestContract $leaveRequests): StreamedResponse
+    public function __invoke(
+        Request $request,
+        LeaveRequestContract $leaveRequests,
+        RecordAuditLogContract $auditLog,
+    ): StreamedResponse
     {
         $user = Auth::user();
 
@@ -31,7 +35,7 @@ final class MonthlyLeaveReportController
         abort_unless($year >= 2000 && $year <= 2100 && $month >= 1 && $month <= 12, 422, 'Tahun atau bulan tidak valid.');
 
         $rows = $leaveRequests->monthlyReport($year, $month);
-        app(RecordAuditLog::class)->handle(
+        $auditLog->record(
             action: 'leave_report.monthly_export',
             actorUserId: (int) $user->getKey(),
             after: [

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\DTOs\EmployeeDashboardSummary;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Modules\Employee\Contracts\EmployeeContract;
+use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Contracts\LeaveBalanceContract;
 use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
@@ -48,10 +50,12 @@ final class GetEmployeeDashboardSummary
             );
         }
 
-        $role = $this->employees->roleForUser((int) $userId);
-        $pendingApprovals = $role === null
-            ? []
-            : $this->leaveRequests->pendingDirectReports((int) $userId, $role);
+        $user = Auth::user();
+        $pendingApprovals = $user instanceof User
+            && $user->role === UserRole::Employee
+            && $employee->isActive
+                ? $this->leaveRequests->pendingDirectReports($employee->id)
+                : [];
 
         return new EmployeeDashboardSummary(
             employeeId: $employee->id,

@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Database\Seeders\LeaveTypeSeeder;
@@ -159,18 +160,22 @@ final class BerandaTest extends TestCase
             ->assertSee('Ajukan sekarang');
     }
 
-    public function test_beranda_shows_only_pending_backup_assignment_count_without_a_missing_page_link(): void
+    public function test_beranda_shows_pending_backup_details_and_response_actions(): void
     {
         $backupUser = User::factory()->create(['name' => 'Dedi']);
         $backup = Employee::factory()->for($backupUser)->create();
-        $requester = Employee::factory()->create();
+        $requesterUser = User::factory()->create(['name' => 'Rina']);
+        $requester = Employee::factory()->for($requesterUser)->create();
         $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
 
         LeaveRequest::factory()->create([
             'employee_id' => $requester->id,
             'leave_type_id' => $leaveType->id,
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-11',
             'backup_employee_id' => $backup->id,
             'backup_status' => 'pending',
+            'handover_note' => 'Lanjutkan pemeriksaan materi cetak.',
             'status' => RequestStatus::Submitted->value,
         ]);
         LeaveRequest::factory()->create([
@@ -186,11 +191,15 @@ final class BerandaTest extends TestCase
             ->assertOk()
             ->assertSee('Permintaan menjadi pengganti')
             ->assertSeeText('1 menunggu')
-            ->assertSee('Halaman untuk menerima atau menolak permintaan pengganti belum tersedia.')
-            ->assertDontSee('href="/pengganti"', false)
+            ->assertSee('Rina')
+            ->assertSee('Cuti Tahunan')
+            ->assertSee('Lanjutkan pemeriksaan materi cetak.')
+            ->assertSee('Terima')
+            ->assertSee('Tolak')
+            ->assertDontSee('belum tersedia')
             ->getContent();
 
-        $this->assertStringNotContainsString('Alasan', $html);
+        $this->assertStringNotContainsString('Alasan rahasia', $html);
     }
 
     public function test_ai_prefill_starts_on_beranda_and_redirects_without_creating_request(): void
