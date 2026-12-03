@@ -6,9 +6,12 @@ namespace App\Policies;
 
 use App\Models\User;
 use Modules\Identity\Enums\UserRole;
+use Modules\Leave\Contracts\LeaveRequestContract;
 
 class UserPolicy
 {
+    public function __construct(private readonly LeaveRequestContract $leaveRequests) {}
+
     public function viewAny(User $user): bool
     {
         return $this->isAdmin($user);
@@ -56,6 +59,13 @@ class UserPolicy
             if ($remainingSuperAdmins === 0) {
                 return false;
             }
+        }
+
+        $model->loadMissing('employee');
+        $employeeId = $model->employee?->getKey();
+
+        if ($employeeId !== null && $this->leaveRequests->hasHistoryForEmployee((int) $employeeId)) {
+            return false;
         }
 
         return true;

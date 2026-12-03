@@ -140,6 +140,7 @@ class LeaveTypeResourceTest extends TestCase
                 'deducts_balance' => false,
                 'requires_arrival_time' => true,
                 'latest_arrival_time' => '12:00',
+                'requires_backup' => true,
                 'allows_backdating' => false,
                 'is_active' => true,
             ])
@@ -150,6 +151,7 @@ class LeaveTypeResourceTest extends TestCase
 
         $this->assertSame(3, (int) $leaveType->getAttribute('min_tenure_months'));
         $this->assertTrue((bool) $leaveType->getAttribute('requires_arrival_time'));
+        $this->assertTrue((bool) $leaveType->getAttribute('requires_backup'));
         $this->assertSame('12:00', substr((string) $leaveType->getAttribute('latest_arrival_time'), 0, 5));
     }
 
@@ -176,5 +178,105 @@ class LeaveTypeResourceTest extends TestCase
             ])
             ->call('create')
             ->assertHasFormErrors(['code']);
+    }
+
+    public function test_quota_limit_requires_a_quota_period(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateLeaveType::class)
+            ->fillForm([
+                'code' => 'QUOTA_WITHOUT_PERIOD',
+                'name' => 'Kuota Tanpa Periode',
+                'unit' => LeaveUnit::Day->value,
+                'day_count_mode' => DayCountMode::WorkingDay->value,
+                'attachment_requirement' => AttachmentRequirement::None->value,
+                'min_notice_days' => 0,
+                'quota_limit' => 5,
+                'quota_period' => null,
+                'deducts_balance' => false,
+                'allows_backdating' => false,
+                'is_active' => true,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['quota_period']);
+
+        $this->assertDatabaseMissing('leave_types', ['code' => 'QUOTA_WITHOUT_PERIOD']);
+    }
+
+    public function test_quota_period_requires_a_quota_limit(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateLeaveType::class)
+            ->fillForm([
+                'code' => 'PERIOD_WITHOUT_QUOTA',
+                'name' => 'Periode Tanpa Kuota',
+                'unit' => LeaveUnit::Day->value,
+                'day_count_mode' => DayCountMode::WorkingDay->value,
+                'attachment_requirement' => AttachmentRequirement::None->value,
+                'min_notice_days' => 0,
+                'quota_limit' => null,
+                'quota_period' => QuotaPeriod::Month->value,
+                'deducts_balance' => false,
+                'allows_backdating' => false,
+                'is_active' => true,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['quota_limit']);
+
+        $this->assertDatabaseMissing('leave_types', ['code' => 'PERIOD_WITHOUT_QUOTA']);
+    }
+
+    public function test_required_arrival_time_must_be_set(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateLeaveType::class)
+            ->fillForm([
+                'code' => 'MISSING_LATEST_ARRIVAL',
+                'name' => 'Jam Tiba Wajib',
+                'unit' => LeaveUnit::Occurrence->value,
+                'day_count_mode' => DayCountMode::CalendarDay->value,
+                'attachment_requirement' => AttachmentRequirement::None->value,
+                'min_notice_days' => 0,
+                'requires_arrival_time' => true,
+                'latest_arrival_time' => null,
+                'deducts_balance' => false,
+                'allows_backdating' => false,
+                'is_active' => true,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['latest_arrival_time']);
+
+        $this->assertDatabaseMissing('leave_types', ['code' => 'MISSING_LATEST_ARRIVAL']);
+    }
+
+    public function test_latest_arrival_time_cannot_be_after_noon(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateLeaveType::class)
+            ->fillForm([
+                'code' => 'AFTER_NOON_ARRIVAL',
+                'name' => 'Jam Tiba Lewat Siang',
+                'unit' => LeaveUnit::Occurrence->value,
+                'day_count_mode' => DayCountMode::CalendarDay->value,
+                'attachment_requirement' => AttachmentRequirement::None->value,
+                'min_notice_days' => 0,
+                'requires_arrival_time' => true,
+                'latest_arrival_time' => '12:01',
+                'deducts_balance' => false,
+                'allows_backdating' => false,
+                'is_active' => true,
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['latest_arrival_time']);
+
+        $this->assertDatabaseMissing('leave_types', ['code' => 'AFTER_NOON_ARRIVAL']);
     }
 }

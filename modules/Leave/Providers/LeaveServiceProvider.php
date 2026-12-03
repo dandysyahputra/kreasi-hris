@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Employee\Events\EmployeeChanged;
 use Modules\Identity\Events\UserChanged;
+use Modules\Leave\Actions\AnnualEntitlementService;
 use Modules\Leave\Actions\HolidayCalendarRepository;
 use Modules\Leave\Actions\LeaveBalanceRepository;
 use Modules\Leave\Actions\LeaveDayCalculator;
@@ -15,6 +16,7 @@ use Modules\Leave\Actions\LeaveRequestService;
 use Modules\Leave\Actions\LeaveTypeRepository;
 use Modules\Leave\Console\GrantAnnualEntitlementsCommand;
 use Modules\Leave\Console\SyncHolidaysCommand;
+use Modules\Leave\Contracts\AnnualEntitlementContract;
 use Modules\Leave\Contracts\HolidayCalendarContract;
 use Modules\Leave\Contracts\LeaveBalanceContract;
 use Modules\Leave\Contracts\LeaveDayCalculatorContract;
@@ -36,6 +38,7 @@ final class LeaveServiceProvider extends ServiceProvider
         $this->app->bind(HolidayCalendarContract::class, HolidayCalendarRepository::class);
         $this->app->bind(LeaveDayCalculatorContract::class, LeaveDayCalculator::class);
         $this->app->bind(LeaveRequestContract::class, LeaveRequestService::class);
+        $this->app->bind(AnnualEntitlementContract::class, AnnualEntitlementService::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([

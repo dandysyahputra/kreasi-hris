@@ -40,6 +40,7 @@ class User extends Authenticatable implements FilamentUser
             return true;
         }
 
+        $this->loadMissing('employee');
         $employee = $this->employee;
 
         return $employee === null || (bool) $employee->getAttribute('is_active');

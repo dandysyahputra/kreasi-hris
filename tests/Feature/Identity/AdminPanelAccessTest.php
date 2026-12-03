@@ -20,12 +20,36 @@ final class AdminPanelAccessTest extends TestCase
 
         $this->actingAs($user)
             ->get('/admin')
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Administrasi HR')
+            ->assertSee('Akses cepat');
+    }
+
+    public function test_admin_panel_user_menu_links_to_the_employee_portal(): void
+    {
+        $user = User::factory()->superAdmin()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('Buka Portal Karyawan')
+            ->assertSee('href="'.route('portal.dashboard').'"', false);
     }
 
     public function test_admin_can_access_admin_panel_dashboard(): void
     {
         $user = User::factory()->admin()->create();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk();
+    }
+
+    public function test_admin_can_access_panel_without_lazy_loading_employee(): void
+    {
+        $user = User::factory()->admin()->create();
+        Employee::factory()->for($user)->create();
+        $user->preventsLazyLoading = true;
 
         $this->actingAs($user)
             ->get('/admin')

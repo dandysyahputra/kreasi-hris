@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\LeaveTypes\Schemas;
 
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
@@ -63,24 +64,50 @@ class LeaveTypeForm
                     ->label('Wajib Jam Tiba')
                     ->default(false)
                     ->live(),
+                Toggle::make('requires_backup')
+                    ->label('Wajib Menunjuk Pengganti')
+                    ->default(false)
+                    ->helperText('Aktifkan agar formulir pengajuan jenis ini meminta karyawan pengganti.'),
                 TimePicker::make('latest_arrival_time')
                     ->label('Jam Tiba Maksimal')
                     ->format('H:i')
                     ->seconds(false)
                     ->native(false)
                     ->nullable()
+                    ->required(fn (Get $get): bool => (bool) $get('requires_arrival_time'))
+                    ->rules(fn (): array => [
+                        function (string $attribute, mixed $value, Closure $fail): void {
+                            if ($value === null || $value === '') {
+                                return;
+                            }
+
+                            if (! is_string($value) || ! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/D', $value)) {
+                                $fail('Format jam tiba maksimal tidak valid.');
+
+                                return;
+                            }
+
+                            $normalizedTime = strlen($value) === 5 ? $value.':00' : $value;
+
+                            if (strcmp($normalizedTime, '12:00:00') > 0) {
+                                $fail('Jam tiba maksimal tidak boleh melewati pukul 12:00.');
+                            }
+                        },
+                    ])
                     ->visible(fn (Get $get): bool => (bool) $get('requires_arrival_time')),
                 TextInput::make('quota_limit')
                     ->label('Batas Kuota')
                     ->numeric()
                     ->minValue(1)
                     ->nullable()
+                    ->required(fn (Get $get): bool => filled($get('quota_period')))
                     ->helperText('Kosongkan jika tidak ada batas kuota.'),
                 Select::make('quota_period')
                     ->label('Periode Kuota')
                     ->options(QuotaPeriod::class)
                     ->native(false)
-                    ->nullable(),
+                    ->nullable()
+                    ->required(fn (Get $get): bool => filled($get('quota_limit'))),
                 Toggle::make('deducts_balance')
                     ->label('Memotong Saldo Cuti')
                     ->default(false),

@@ -11,6 +11,8 @@ use Modules\Leave\Approval\RequestStatusMachine;
 use Modules\Leave\DTOs\LeaveRequestData;
 use Modules\Leave\DTOs\LeaveRequestEventData;
 use Modules\Leave\DTOs\SubmitLeaveRequestData;
+use Modules\Leave\Enums\BackupStatus;
+use Modules\Leave\Events\LeaveBackupDesignated;
 use Modules\Leave\Events\LeaveRequestSubmitted;
 
 final class SubmitLeaveRequest
@@ -55,6 +57,14 @@ final class SubmitLeaveRequest
                 'days' => $preview->days,
                 'status' => $status,
                 'submitted_at' => $submittedAt,
+                'backup_employee_id' => $data->backupEmployeeId,
+                'backup_status' => $data->backupEmployeeId !== null
+                    ? BackupStatus::Pending->value
+                    : null,
+                'backup_responded_at' => null,
+                'backup_is_approver' => $data->backupIsApprover,
+                'handover_note' => $data->handoverNote,
+                'backup_reminded_at' => null,
             ]);
 
             $this->auditLog->handle(
@@ -74,6 +84,17 @@ final class SubmitLeaveRequest
                 decisionId: null,
                 actorUserId: $data->actorUserId,
             )));
+
+            if ($data->backupEmployeeId !== null || $data->backupIsApprover) {
+                event(new LeaveBackupDesignated(new LeaveRequestEventData(
+                    requestId: $requestData->id,
+                    employeeId: $requestData->employeeId,
+                    leaveTypeId: $requestData->leaveTypeId,
+                    status: $requestData->status,
+                    decisionId: null,
+                    actorUserId: $data->actorUserId,
+                ), backupEmployeeId: $data->backupEmployeeId, backupIsApprover: $data->backupIsApprover, handoverNote: $data->handoverNote));
+            }
 
             return $requestData;
         });

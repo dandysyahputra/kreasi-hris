@@ -9,6 +9,7 @@ use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Identity\Enums\UserRole;
 use Modules\Identity\Events\UserChanged;
@@ -16,6 +17,11 @@ use Modules\Identity\Events\UserChanged;
 class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    private ?array $originalAttributes = null;
 
     protected function getHeaderActions(): array
     {
@@ -34,6 +40,10 @@ class EditUser extends EditRecord
 
         if (! $user instanceof User) {
             return $data;
+        }
+
+        if (filled($data['password'] ?? null)) {
+            $data['remember_token'] = null;
         }
 
         $rawRole = $user->getAttribute('role');
@@ -72,18 +82,47 @@ class EditUser extends EditRecord
     {
         $record = $this->getRecord();
         $changes = [];
+        $passwordChanged = false;
 
         foreach (array_keys($record->getChanges()) as $key) {
-            $changes[$key] = $this->getRecord()->getRawOriginal($key);
+            if ($key === 'password') {
+                $passwordChanged = true;
+
+                continue;
+            }
+
+            $changes[$key] = $this->originalAttributes !== null && array_key_exists($key, $this->originalAttributes)
+                ? $this->originalAttributes[$key]
+                : $record->getRawOriginal($key);
+        }
+
+        $after = $record->toArray();
+
+        if ($passwordChanged) {
+            $changes['password_changed'] = false;
+            $after['password_changed'] = true;
+            $record->setRememberToken(null);
+            $record->saveQuietly();
+
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $record->getKey())
+                    ->delete();
+            }
         }
 
         event(new UserChanged(
             userId: (int) $record->getKey(),
             action: 'updated',
             before: $changes,
-            after: $record->toArray(),
+            after: $after,
             actorUserId: Auth::id() ? (int) Auth::id() : null,
         ));
+    }
+
+    protected function beforeSave(): void
+    {
+        $this->originalAttributes = $this->getRecord()->getRawOriginal();
     }
 
     protected function getRedirectUrl(): string

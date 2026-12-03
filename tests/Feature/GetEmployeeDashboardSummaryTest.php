@@ -132,6 +132,44 @@ final class GetEmployeeDashboardSummaryTest extends TestCase
         $this->assertSame(0, $summary->counts->rejected);
         $this->assertSame(0, $summary->counts->cancelled);
         $this->assertSame([], $summary->recentRequests);
+        $this->assertSame([], $summary->pendingApprovals);
+        $this->assertSame(0, $summary->pendingApprovalCount);
+    }
+
+    public function test_summary_includes_pending_approvals_for_direct_reports(): void
+    {
+        $this->seed(LeaveTypeSeeder::class);
+
+        $approverUser = User::factory()->create(['role' => UserRole::Employee]);
+        $approver = Employee::factory()->for($approverUser)->create();
+        $requesterUser = User::factory()->create(['role' => UserRole::Employee]);
+        $requester = Employee::factory()->for($requesterUser)->create([
+            'approver_id' => $approver->id,
+        ]);
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+
+        LeaveRequest::factory()->count(2)->create([
+            'employee_id' => $requester->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted,
+        ]);
+
+        LeaveRequest::factory()->create([
+            'employee_id' => Employee::factory()->create()->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted,
+        ]);
+
+        $this->actingAs($approverUser);
+
+        $summary = $this->app->make(GetEmployeeDashboardSummary::class)->handle();
+
+        $this->assertSame(2, $summary->pendingApprovalCount);
+        $this->assertCount(2, $summary->pendingApprovals);
+
+        foreach ($summary->pendingApprovals as $request) {
+            $this->assertSame($requester->id, $request->employeeId);
+        }
     }
 
     public function test_late_arrival_quota_is_hidden_when_leave_type_is_missing(): void

@@ -27,6 +27,6 @@ enum RequestStatus: string implements HasLabel
 
     public function blocksOverlap(): bool
     {
-        return in_array($this, [self::Draft, self::Submitted, self::Approved], true);
+        return in_array($this, [self::Submitted, self::Approved], true);
     }
 }

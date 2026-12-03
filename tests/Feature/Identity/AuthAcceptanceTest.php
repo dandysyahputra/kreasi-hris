@@ -48,11 +48,11 @@ final class AuthAcceptanceTest extends TestCase
             'token' => $token,
         ])
             ->fillForm([
-                'password' => 'new-password-123',
-                'passwordConfirmation' => 'new-password-123',
+                'password' => 'New-password-123!',
+                'passwordConfirmation' => 'New-password-123!',
             ])
             ->call('resetPassword');
 
-        $this->assertTrue(Hash::check('new-password-123', (string) $superAdmin->fresh()->password));
+        $this->assertTrue(Hash::check('New-password-123!', (string) $superAdmin->fresh()->password));
     }
 }

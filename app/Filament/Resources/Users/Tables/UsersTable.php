@@ -32,6 +32,13 @@ class UsersTable
                 TextColumn::make('role')
                     ->label('Peran')
                     ->badge()
+                    ->formatStateUsing(function ($state): string {
+                        $role = $state instanceof UserRole
+                            ? $state
+                            : (is_string($state) ? UserRole::tryFrom($state) : null);
+
+                        return $role?->label() ?? (string) $state;
+                    })
                     ->sortable(),
                 TextColumn::make('email_verified_at')
                     ->label('Email Terverifikasi')

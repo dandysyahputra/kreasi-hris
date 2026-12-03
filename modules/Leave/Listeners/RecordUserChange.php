@@ -14,7 +14,9 @@ final class RecordUserChange
     public function handle(UserChanged $event): void
     {
         $this->auditLog->handle(
-            action: 'user.' . $event->action,
+            action: 'user.'.$event->action,
+            auditableType: 'user',
+            auditableId: $event->userId,
             before: $event->before,
             after: $event->after,
             actorUserId: $event->actorUserId,

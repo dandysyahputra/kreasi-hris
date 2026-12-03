@@ -10,6 +10,7 @@ use App\Filament\Resources\Holidays\Pages\ListHolidays;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Modules\Leave\Contracts\HolidayCalendarContract;
 use Modules\Leave\Enums\HolidaySource;
@@ -20,6 +21,57 @@ use Tests\TestCase;
 class HolidayManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_holiday_duplicate_date_and_name_is_rejected(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $contract = app(HolidayCalendarContract::class);
+
+        $contract->saveHoliday(new \Modules\Leave\DTOs\HolidayData(
+            id: null,
+            externalId: null,
+            date: \Carbon\CarbonImmutable::parse('2026-12-25'),
+            name: 'Natal',
+            type: HolidayType::Company,
+            description: null,
+            source: HolidaySource::Manual,
+            year: 2026,
+            isJointLeave: false,
+            isActive: true,
+        ), (int) $admin->id);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('kombinasi tanggal dan nama');
+
+        $contract->saveHoliday(new \Modules\Leave\DTOs\HolidayData(
+            id: null,
+            externalId: null,
+            date: \Carbon\CarbonImmutable::parse('2026-12-25'),
+            name: 'Natal',
+            type: HolidayType::National,
+            description: null,
+            source: HolidaySource::Manual,
+            year: 2026,
+            isJointLeave: false,
+            isActive: true,
+        ), (int) $admin->id);
+    }
+
+    public function test_holiday_policy_limits_crud_to_admin_and_super_admin(): void
+    {
+        $holiday = Holiday::factory()->create();
+        $employee = User::factory()->create(['role' => \Modules\Identity\Enums\UserRole::Employee]);
+        $admin = User::factory()->admin()->create();
+        $superAdmin = User::factory()->superAdmin()->create();
+
+        $this->assertFalse(Gate::forUser($employee)->allows('create', Holiday::class));
+        $this->assertFalse(Gate::forUser($employee)->allows('update', $holiday));
+        $this->assertFalse(Gate::forUser($employee)->allows('delete', $holiday));
+        $this->assertTrue(Gate::forUser($admin)->allows('create', Holiday::class));
+        $this->assertTrue(Gate::forUser($admin)->allows('update', $holiday));
+        $this->assertTrue(Gate::forUser($admin)->allows('delete', $holiday));
+        $this->assertTrue(Gate::forUser($superAdmin)->allows('create', Holiday::class));
+    }
 
     public function test_admin_can_create_holiday_with_manual_source(): void
     {

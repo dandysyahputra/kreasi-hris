@@ -57,6 +57,20 @@ final class ValidateLeaveRequest
             );
         }
 
+        $quotaLimit = $leaveType->quotaLimit;
+        $quotaPeriod = $leaveType->quotaPeriod === null
+            ? null
+            : QuotaPeriod::tryFrom($leaveType->quotaPeriod);
+
+        if (($quotaLimit === null) !== ($leaveType->quotaPeriod === null)
+            || ($quotaLimit !== null && ($quotaLimit <= 0 || $quotaPeriod === null))) {
+            return $this->invalidConfigurationPreview('Konfigurasi kuota jenis ini tidak valid.');
+        }
+
+        if ($leaveType->requiresArrivalTime && ! $this->isValidLatestArrivalTime($leaveType->latestArrivalTime)) {
+            return $this->invalidConfigurationPreview('Konfigurasi jam tiba jenis ini tidak valid.');
+        }
+
         /** @var array<string, string> $errors */
         $errors = [];
 
@@ -92,12 +106,17 @@ final class ValidateLeaveRequest
         }
 
         $this->validateArrivalTime($leaveType->requiresArrivalTime, $leaveType->latestArrivalTime, $data->arrivalTime, $errors);
+        $this->validateBackup($data, $leaveType, $employee, $errors);
 
         $unit = LeaveUnit::tryFrom($leaveType->unit);
         $dayCountMode = DayCountMode::tryFrom($leaveType->dayCountMode);
 
         if ($unit === null || $dayCountMode === null) {
             throw new UnexpectedValueException('Konfigurasi jenis cuti tidak dikenal.');
+        }
+
+        if ($unit === LeaveUnit::Occurrence && ! $data->startDate->equalTo($data->endDate)) {
+            $errors['endDate'] = 'Izin berbasis kejadian harus diajukan untuk satu tanggal.';
         }
 
         $days = $unit === LeaveUnit::Occurrence
@@ -123,13 +142,8 @@ final class ValidateLeaveRequest
         $quotaUsed = null;
         $quotaRemaining = null;
 
-        if ($leaveType->quotaLimit !== null && $leaveType->quotaLimit > 0) {
-            $period = QuotaPeriod::tryFrom((string) $leaveType->quotaPeriod);
-
-            if ($period === null) {
-                throw new UnexpectedValueException('Konfigurasi kuota tidak dikenal.');
-            }
-
+        if ($leaveType->quotaLimit !== null && $quotaPeriod !== null) {
+            $period = $quotaPeriod;
             if ($period === QuotaPeriod::Occurrence) {
                 $quotaUsed = $this->requests->usedDays($data->employeeId, $data->leaveTypeId, $data->startDate, $data->startDate);
 
@@ -167,6 +181,31 @@ final class ValidateLeaveRequest
             quotaRemaining: $quotaRemaining,
             errors: $errors,
         );
+    }
+
+    private function invalidConfigurationPreview(string $message): LeaveRequestPreviewData
+    {
+        return new LeaveRequestPreviewData(
+            valid: false,
+            days: 0.0,
+            balanceBefore: null,
+            balanceAfter: null,
+            quotaUsed: null,
+            quotaRemaining: null,
+            errors: ['leaveTypeId' => $message],
+        );
+    }
+
+    private function isValidLatestArrivalTime(?string $time): bool
+    {
+        if ($time === null || ! preg_match('/^(?<hour>[01]\d|2[0-3]):(?<minute>[0-5]\d)(?::(?<second>[0-5]\d))?$/D', trim($time), $matches, PREG_UNMATCHED_AS_NULL)) {
+            return false;
+        }
+
+        $normalizedTime = $matches['hour'].':'.$matches['minute'];
+
+        return strcmp($normalizedTime, '12:00') <= 0
+            && (! isset($matches['second']) || $matches['second'] === '00');
     }
 
     /**
@@ -219,5 +258,73 @@ final class ValidateLeaveRequest
         }
 
         return $value;
+    }
+
+    /**
+     * Validate backup designation per B3/B4 rules.
+     */
+    private function validateBackup(
+        SubmitLeaveRequestData $data,
+        object $leaveType,
+        object $employee,
+        array &$errors,
+    ): void {
+        if (! $leaveType->requiresBackup) {
+            return;
+        }
+
+        $isApproverBackup = (bool) ($data->backupIsApprover ?? false);
+        $backupEmployeeId = $data->backupEmployeeId ?? null;
+
+        if (! $isApproverBackup && $backupEmployeeId === null) {
+            $errors['backupEmployeeId'] = 'Pengganti wajib dipilih untuk jenis cuti ini.';
+
+            return;
+        }
+
+        if ($isApproverBackup && $backupEmployeeId !== null) {
+            $errors['backupIsApprover'] = 'Pilih salah satu: rekan kerja sebagai pengganti, atau atasan cakup.';
+            $errors['backupEmployeeId'] = 'Pilih salah satu: rekan kerja sebagai pengganti, atau atasan cakup.';
+
+            return;
+        }
+
+        if ($isApproverBackup) {
+            $eligible = $this->employees->eligibleBackupsFor($employee->id);
+            if (count($eligible) > 0) {
+                $errors['backupIsApprover'] = 'Ada rekan kerja yang tersedia sebagai pengganti. Silakan pilih salah satu.';
+            }
+
+            return;
+        }
+
+        if (! $this->employees->isEligibleBackup($employee->id, $backupEmployeeId)) {
+            $candidate = $this->employees->findById($backupEmployeeId);
+            $name = $candidate !== null ? $candidate->name : 'Karyawan tersebut';
+
+            if ($backupEmployeeId === $employee->id) {
+                $errors['backupEmployeeId'] = 'Anda tidak dapat menjadi pengganti sendiri.';
+            } elseif ($candidate === null || ! $candidate->isActive) {
+                $errors['backupEmployeeId'] = "$name sedang tidak aktif.";
+            } else {
+                $errors['backupEmployeeId'] = "$name bukan anggota tim Anda.";
+            }
+
+            return;
+        }
+
+        if ($this->requests->hasOverlap($backupEmployeeId, $data->startDate, $data->endDate)) {
+            $candidate = $this->employees->findById($backupEmployeeId);
+            $name = $candidate !== null ? $candidate->name : 'Karyawan tersebut';
+            $errors['backupEmployeeId'] = "$name sedang tidak tersedia pada tanggal tersebut.";
+
+            return;
+        }
+
+        if ($this->requests->isBackupCommittedForOverlap($backupEmployeeId, $data->startDate, $data->endDate)) {
+            $candidate = $this->employees->findById($backupEmployeeId);
+            $name = $candidate !== null ? $candidate->name : 'Karyawan tersebut';
+            $errors['backupEmployeeId'] = "$name sudah menjadi pengganti pada pengajuan lain di tanggal tersebut.";
+        }
     }
 }

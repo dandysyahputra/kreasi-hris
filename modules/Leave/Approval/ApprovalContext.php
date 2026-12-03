@@ -31,6 +31,7 @@ final readonly class ApprovalContext
     public function isAssignedApprover(): bool
     {
         return $this->actorEmployee !== null
+            && $this->actorEmployee->isActive
             && $this->assignedApprover !== null
             && $this->actorEmployee->id === $this->assignedApprover->id;
     }

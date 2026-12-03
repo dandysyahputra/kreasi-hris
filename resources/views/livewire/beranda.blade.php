@@ -1,27 +1,62 @@
 <div class="space-y-6">
-    <section class="relative overflow-hidden rounded-3xl bg-indigo-700 px-5 py-7 text-white shadow-sm sm:px-8 sm:py-9">
-        <div class="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/10" aria-hidden="true"></div>
-        <div class="pointer-events-none absolute -bottom-24 right-24 h-48 w-48 rounded-full bg-indigo-500/40" aria-hidden="true"></div>
+    <!-- The welcome banner carries the reference's gradient and orbit rings as the portal's single focal surface. -->
+    <section class="relative isolate overflow-hidden rounded-xl border border-blue-100 bg-gradient-to-br from-white via-white to-blue-50 px-5 py-7 text-slate-900 shadow-sm sm:px-8 sm:py-9">
+        <div class="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full border border-blue-200/80 shadow-[0_0_0_36px_rgba(219,234,254,0.3),0_0_0_72px_rgba(219,234,254,0.22)]" aria-hidden="true"></div>
 
-        <div class="relative">
-            <p class="text-sm font-medium text-indigo-200">Beranda</p>
-            <h1 class="mt-1 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+        <div class="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div class="max-w-2xl">
+                <p class="text-sm font-semibold text-blue-800">Beranda</p>
+                <h1 class="mt-1 text-2xl font-semibold tracking-tight text-balance text-slate-900 sm:text-3xl">
                 Selamat datang, {{ $this->summary->employeeName ?? Auth::user()?->name ?? 'Karyawan' }}
-            </h1>
-            <p class="mt-2 max-w-2xl text-sm text-indigo-100">
-                Pantau saldo cuti, kuota izin, dan pengajuan Anda dalam satu halaman.
-            </p>
+                </h1>
+                <p class="mt-2 text-sm text-slate-600">
+                    Pantau saldo cuti, kuota izin, dan pengajuan Anda dalam satu halaman.
+                </p>
+            </div>
 
             @if ($this->summary->employeeId !== null)
                 <a
                     href="{{ route('leave-requests.create') }}"
-                    class="mt-5 inline-flex items-center rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-700"
+                    class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 sm:w-auto"
                 >
                     Ajukan pengajuan
                 </a>
             @endif
         </div>
     </section>
+
+    @if ($this->summary->employeeId !== null)
+        <section class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 sm:p-6" aria-labelledby="ai-prefill-title">
+            <h2 id="ai-prefill-title" class="text-base font-semibold text-indigo-900">Isi pengajuan dengan teks</h2>
+            <p class="mt-1 text-sm text-slate-600">
+                Contoh: “besok izin datang terlambat sampai jam 10”. Jangan tuliskan detail kesehatan atau data pribadi.
+            </p>
+            <label for="aiMessage" class="mt-4 block text-sm font-medium text-slate-800">Pesan</label>
+            <textarea
+                id="aiMessage"
+                rows="2"
+                maxlength="500"
+                wire:model="aiMessage"
+                class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            ></textarea>
+            <button
+                type="button"
+                wire:click="prefillFromAi"
+                wire:loading.attr="disabled"
+                wire:target="prefillFromAi"
+                class="mt-3 min-h-11 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+                <span wire:loading.remove wire:target="prefillFromAi">Isi Formulir</span>
+                <span wire:loading wire:target="prefillFromAi">Memproses…</span>
+            </button>
+            @if ($aiError !== null)
+                <p role="alert" class="mt-3 text-sm text-red-700">{{ $aiError }}</p>
+            @endif
+            @if ($aiSuggestionMessage !== null)
+                <p role="status" class="mt-3 text-sm text-indigo-800">{{ $aiSuggestionMessage }}</p>
+            @endif
+        </section>
+    @endif
 
     @if ($this->summary->employeeId === null)
         <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6">
@@ -112,10 +147,69 @@
                 </div>
 
                 <span class="text-sm font-semibold text-indigo-700 group-hover:text-indigo-900">
-                    Buka Persetujuan <span aria-hidden="true">→</span>
+                    {{ $this->summary->pendingApprovalCount }} pengajuan menunggu
+                    <span aria-hidden="true">→</span>
                 </span>
             </a>
+
+            @if ($this->summary->pendingApprovals !== [])
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="approval-preview-title">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <h2 id="approval-preview-title" class="text-base font-semibold text-slate-900">Pengajuan tertua menunggu keputusan</h2>
+                            <p class="mt-1 text-sm text-slate-600">Maksimal lima pengajuan dari anggota tim Anda.</p>
+                        </div>
+
+                        <a
+                            href="{{ route('approvals.inbox') }}"
+                            class="rounded text-sm font-medium text-indigo-700 hover:text-indigo-900 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                        >
+                            Buka antrean
+                        </a>
+                    </div>
+
+                    <ul role="list" class="mt-4 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
+                        @foreach ($this->summary->pendingApprovals as $request)
+                            <li>
+                                <a
+                                    href="{{ route('leave-requests.show', ['leaveRequest' => $request->id]) }}"
+                                    class="flex flex-col gap-2 p-4 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-inset sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div class="min-w-0">
+                                        <p class="font-medium text-slate-900">{{ $request->leaveTypeName ?? 'Pengajuan' }}</p>
+                                        <p class="mt-0.5 text-sm text-slate-600">
+                                            {{ $request->startDate->format('d M Y') }} – {{ $request->endDate->format('d M Y') }}
+                                            · {{ number_format((float) $request->days, 1) }} hari
+                                        </p>
+                                    </div>
+                                    <span class="text-sm font-medium text-indigo-700">Tinjau</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         @endif
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="backup-requests-title">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 id="backup-requests-title" class="text-base font-semibold text-slate-900">Permintaan menjadi pengganti</h2>
+                    <p class="mt-1 text-sm text-slate-600">Permintaan menunggu tanggapan Anda.</p>
+                </div>
+                <p class="text-2xl font-semibold tabular-nums text-slate-900">
+                    {{ $this->pendingBackupCount }}
+                    <span class="text-sm font-medium text-slate-600">menunggu</span>
+                </p>
+            </div>
+            @if ($this->pendingBackupCount > 0)
+                <p class="mt-3 text-sm text-amber-900">
+                    Halaman untuk menerima atau menolak permintaan pengganti belum tersedia.
+                </p>
+            @else
+                <p class="mt-3 text-sm text-slate-600">Tidak ada permintaan pengganti yang menunggu tanggapan.</p>
+            @endif
+        </section>
 
         <section aria-labelledby="pintasan-beranda">
             <h2 id="pintasan-beranda" class="text-lg font-semibold tracking-tight text-slate-900">Pintasan</h2>

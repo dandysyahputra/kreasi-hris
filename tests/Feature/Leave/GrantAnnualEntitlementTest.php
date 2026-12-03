@@ -52,6 +52,24 @@ class GrantAnnualEntitlementTest extends TestCase
         ]);
     }
 
+    public function test_date_only_tenure_boundary_is_stable_across_timezones(): void
+    {
+        $this->seed(LeaveTypeSeeder::class);
+        $this->seed(LeaveEntitlementRuleSeeder::class);
+
+        $employee = Employee::factory()->create(['join_date' => '2026-09-01']);
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+        $entry = $this->app->make(GrantAnnualEntitlement::class)->handle(
+            (int) $employee->getKey(),
+            CarbonImmutable::parse('2026-09-01'),
+            $leaveType,
+            CarbonImmutable::parse('2026-12-01', (string) config('app.display_timezone')),
+        );
+
+        $this->assertNotNull($entry);
+        $this->assertSame('6.00', (string) $entry->getAttribute('amount_days'));
+    }
+
     public function test_employee_under_three_months_gets_no_entitlement(): void
     {
         $this->seed(LeaveTypeSeeder::class);

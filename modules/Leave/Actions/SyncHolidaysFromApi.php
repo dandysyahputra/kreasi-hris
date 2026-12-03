@@ -53,6 +53,15 @@ final class SyncHolidaysFromApi
                 continue;
             }
 
+            $manualByDate = Holiday::query()
+                ->whereDate('date', $holidayAttributes['date']->toDateString())
+                ->where('source', HolidaySource::Manual)
+                ->exists();
+
+            if ($manualByDate) {
+                continue;
+            }
+
             $before = $existing?->toArray();
 
             $holiday = Holiday::query()->updateOrCreate(

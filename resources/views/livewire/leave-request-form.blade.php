@@ -11,6 +11,7 @@
             </p>
         @endif
 
+
         @if ($successMessage !== null)
             <div role="status" aria-live="polite" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                 {{ $successMessage }}
@@ -22,6 +23,12 @@
                 {{ $formError }}
             </div>
         @endif
+
+        <div wire:loading.flex wire:target="save,saveDraft,submitDraft,deleteDraft"
+            role="status" aria-live="polite"
+            class="mt-4 min-h-11 items-center rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-medium text-indigo-800">
+            Memproses pengajuan…
+        </div>
 
         <form wire:submit="save" class="mt-6 grid gap-5" novalidate>
             <div>
@@ -83,6 +90,59 @@
                     @enderror
                 </div>
             </div>
+
+            @if ($this->selectedType?->requiresBackup)
+                <div class="grid gap-5">
+                    <div>
+                        <label for="backupSelection" class="block text-sm font-medium text-slate-800">
+                            Pengganti selama cuti <span class="text-red-700">(wajib)</span>
+                        </label>
+                        <select
+                            id="backupSelection"
+                            wire:model.live="backupSelection"
+                            aria-describedby="backup-selection-help"
+                            class="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm transition-colors hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                        >
+                            <option value="">Pilih pengganti</option>
+                            @forelse ($this->eligibleBackups as $backup)
+                                <option value="{{ $backup->id }}">{{ $backup->name }}</option>
+                            @empty
+                                <option value="approver">Dikover atasan langsung</option>
+                            @endforelse
+                        </select>
+                        <p id="backup-selection-help" class="mt-2 text-sm text-slate-600">
+                            @if ($this->eligibleBackups === [])
+                                Tidak ada rekan kerja yang memenuhi syarat untuk tanggal ini. Pengajuan akan dikover atasan langsung.
+                            @else
+                                Pilih rekan kerja yang akan menerima serah terima selama Anda cuti.
+                            @endif
+                        </p>
+                        @error('backupSelection')
+                            <p role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="handoverNote" class="block text-sm font-medium text-slate-800">
+                            Catatan serah terima <span class="font-normal text-slate-600">(opsional)</span>
+                        </label>
+                        <textarea
+                            id="handoverNote"
+                            rows="3"
+                            maxlength="500"
+                            wire:model.live.debounce.300ms="handoverNote"
+                            aria-describedby="handover-note-count"
+                            class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm transition-colors hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                        ></textarea>
+                        <p id="handover-note-count" aria-live="polite" class="mt-1 text-right text-xs text-slate-600">
+                            {{ mb_strlen($handoverNote) }}/500 karakter
+                        </p>
+                        @error('handoverNote')
+                            <p role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+            @endif
 
             @if ($this->selectedType !== null && $this->selectedType->requiresArrivalTime)
                 <div>
@@ -148,13 +208,46 @@
             @endif
 
             <div class="flex flex-wrap items-center gap-3">
+                @if ($draftId !== null)
+                    <button
+                        type="button"
+                        wire:click="deleteDraft"
+                        wire:loading.attr="disabled"
+                        wire:target="deleteDraft"
+                        class="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                    >
+                        <span wire:loading.remove wire:target="deleteDraft">Hapus Draft</span>
+                        <span wire:loading wire:target="deleteDraft">Menghapus…</span>
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="submitDraft"
+                        wire:loading.attr="disabled"
+                        wire:target="submitDraft"
+                        class="rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                    >
+                        <span wire:loading.remove wire:target="submitDraft">Ajukan dari Draft</span>
+                        <span wire:loading wire:target="submitDraft">Mengirim…</span>
+                    </button>
+                @endif
+                <button
+                    type="button"
+                    wire:click="saveDraft"
+                    wire:loading.attr="disabled"
+                    wire:target="saveDraft"
+                    class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                    <span wire:loading.remove wire:target="saveDraft">Simpan Draft</span>
+                    <span wire:loading wire:target="saveDraft">Menyimpan…</span>
+                </button>
                 <button
                     type="submit"
                     wire:loading.attr="disabled"
+                    wire:target="save"
                     class="rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                    <span wire:loading.remove>Ajukan Pengajuan</span>
-                    <span wire:loading>Mengirim…</span>
+                    <span wire:loading.remove wire:target="save">Ajukan Pengajuan</span>
+                    <span wire:loading wire:target="save">Mengirim…</span>
                 </button>
             </div>
         </form>

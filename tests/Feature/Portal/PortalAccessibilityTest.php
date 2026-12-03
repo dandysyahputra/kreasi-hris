@@ -50,6 +50,16 @@ final class PortalAccessibilityTest extends TestCase
         $this->assertStringNotContainsString('role="menu"', $html);
     }
 
+    public function test_portal_shell_exposes_live_loading_status(): void
+    {
+        $html = $this->portalHtml();
+
+        $this->assertStringContainsString('role="status"', $html);
+        $this->assertStringContainsString('aria-live="polite"', $html);
+        $this->assertStringContainsString('wire:loading.flex', $html);
+        $this->assertStringContainsString('Memproses…', $html);
+    }
+
     private function portalHtml(): string
     {
         $user = User::factory()->create(['role' => UserRole::Employee]);

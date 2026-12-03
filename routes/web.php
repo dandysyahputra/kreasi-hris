@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\MonthlyLeaveReportController;
 use App\Http\Controllers\PortalLogoutController;
 use App\Livewire\Account;
 use App\Livewire\ApprovalInbox;
@@ -11,6 +12,7 @@ use App\Livewire\LeaveRequestForm;
 use App\Livewire\Login;
 use App\Livewire\MyLeaveRequests;
 use App\Livewire\ResetPassword;
+use App\Livewire\TeamCalendar;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +55,10 @@ Route::livewire('/pengajuan/baru', LeaveRequestForm::class)
     ->middleware('auth')
     ->name('leave-requests.form');
 
+Route::livewire('/pengajuan/draft/{draft}', LeaveRequestForm::class)
+    ->middleware('auth')
+    ->name('leave-requests.draft');
+
 Route::livewire('/pengajuan/{leaveRequest}', LeaveRequestDetail::class)
     ->middleware('auth')
     ->name('leave-requests.show');
@@ -60,6 +66,14 @@ Route::livewire('/pengajuan/{leaveRequest}', LeaveRequestDetail::class)
 Route::livewire('/persetujuan', ApprovalInbox::class)
     ->middleware('auth')
     ->name('approvals.inbox');
+
+Route::livewire('/kalender-cuti', TeamCalendar::class)
+    ->middleware('auth')
+    ->name('team-calendar.index');
+
+Route::get('/laporan/pengajuan-bulanan.csv', MonthlyLeaveReportController::class)
+    ->middleware('auth')
+    ->name('reports.monthly-leave');
 
 Route::get('/dokumen/{document}', DocumentDownloadController::class)
     ->middleware('auth')

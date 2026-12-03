@@ -1,0 +1,150 @@
+- generic [active] [ref=f3e1]:
+  - link "Langsung ke konten" [ref=f3e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Bilah atas" [ref=f3e4]:
+    - link "HRIS Kreasi Advertising" [ref=f3e6] [cursor=pointer]:
+      - /url: http://127.0.0.1:8000/admin
+    - list [ref=f3e8]:
+      - listitem [ref=f3e9]:
+        - link "Dasbor" [ref=f3e10] [cursor=pointer]:
+          - /url: http://127.0.0.1:8000/admin
+      - listitem [ref=f3e16] [cursor=pointer]:
+        - button "Karyawan" [ref=f3e17]
+      - listitem [ref=f3e23] [cursor=pointer]:
+        - button "Cuti & Izin" [ref=f3e24]
+      - listitem [ref=f3e30] [cursor=pointer]:
+        - button "Identitas" [ref=f3e31]
+      - listitem [ref=f3e37] [cursor=pointer]:
+        - button "Sistem" [ref=f3e38]
+    - generic [ref=f3e42]:
+      - generic [ref=f3e44]:
+        - generic [ref=f3e45]:
+          - generic [ref=f3e46]: Pencarian global
+          - searchbox "Pencarian global" [ref=f3e52]
+        - paragraph [ref=f3e53]: Tekan panah Bawah untuk menelusuri hasil. Gunakan panah Atas dan Bawah untuk berpindah antarhasil, dan Tab untuk menuju tindakan pada hasil. Tekan Escape untuk menutup hasil.
+        - status [ref=f3e54]
+      - generic [ref=f3e55]:
+        - button "Buka notifikasi" [disabled]
+      - button "Menu pengguna" [ref=f3e58] [cursor=pointer]:
+        - img "Avatar Super Admin" [ref=f3e59]
+  - generic [ref=f3e60]:
+    - generic [ref=f3e61]:
+      - navigation "Navigasi sidebar" [ref=f3e62]:
+        - list [ref=f3e63]:
+          - listitem [ref=f3e64]:
+            - list [ref=f3e65]:
+              - listitem [ref=f3e66]:
+                - link "Dasbor" [ref=f3e67] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin
+          - listitem [ref=f3e72]:
+            - generic [ref=f3e73] [cursor=pointer]:
+              - generic [ref=f3e74]: Karyawan
+              - button "Karyawan" [expanded] [ref=f3e75]
+            - list [ref=f3e78]:
+              - listitem [ref=f3e79]:
+                - link "Karyawan" [ref=f3e80] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/employees
+          - listitem [ref=f3e84]:
+            - generic [ref=f3e85] [cursor=pointer]:
+              - generic [ref=f3e86]: Cuti & Izin
+              - button "Cuti & Izin" [expanded] [ref=f3e87]
+            - list [ref=f3e90]:
+              - listitem [ref=f3e91]:
+                - link "Jenis Pengajuan" [ref=f3e92] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-types
+              - listitem [ref=f3e96]:
+                - link "Hari Libur" [ref=f3e97] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/holidays
+              - listitem [ref=f3e101]:
+                - link "Aturan Hak Cuti" [ref=f3e102] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-entitlement-rules
+              - listitem [ref=f3e106]:
+                - link "Pengajuan Cuti & Izin" [ref=f3e107] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-requests
+              - listitem [ref=f3e111]:
+                - link "Koreksi Saldo Cuti" [ref=f3e112] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/correct-leave-balance
+              - listitem [ref=f3e116]:
+                - link "Riwayat Saldo Cuti" [ref=f3e117] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-balance-entries
+          - listitem [ref=f3e121]:
+            - generic [ref=f3e122] [cursor=pointer]:
+              - generic [ref=f3e123]: Identitas
+              - button "Identitas" [expanded] [ref=f3e124]
+            - list [ref=f3e127]:
+              - listitem [ref=f3e128]:
+                - link "Akun Pengguna" [ref=f3e129] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/users
+          - listitem [ref=f3e133]:
+            - generic [ref=f3e134] [cursor=pointer]:
+              - generic [ref=f3e135]: Sistem
+              - button "Sistem" [expanded] [ref=f3e136]
+            - list [ref=f3e139]:
+              - listitem [ref=f3e140]:
+                - link "Audit Log" [ref=f3e141] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/audit-logs
+      - button "Keluar dari HRIS" [ref=f3e147] [cursor=pointer]:
+        - generic [ref=f3e150]: Keluar
+    - main [ref=f3e152]:
+      - generic [ref=f3e154]:
+        - generic [ref=f3e155]:
+          - generic [ref=f3e156]:
+            - navigation "Breadcrumb" [ref=f3e157]:
+              - list [ref=f3e158]:
+                - listitem [ref=f3e159]:
+                  - link "Pengajuan Cuti & Izin" [ref=f3e160] [cursor=pointer]:
+                    - /url: http://127.0.0.1:8000/admin/leave-requests
+                - listitem [ref=f3e161]:
+                  - link "2" [ref=f3e164] [cursor=pointer]:
+                    - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                - listitem [ref=f3e165]:
+                  - generic [ref=f3e168]: Lihat
+            - heading "Lihat 2" [level=1] [ref=f3e169]
+          - button "Batalkan" [ref=f3e172] [cursor=pointer]
+        - generic [ref=f3e180]:
+          - generic [ref=f3e183]:
+            - term [ref=f3e186]: Karyawan
+            - definition [ref=f3e188]:
+              - generic [ref=f3e189]: Dandy Syahputra
+          - generic [ref=f3e193]:
+            - term [ref=f3e196]: Jenis Cuti
+            - definition [ref=f3e198]:
+              - generic [ref=f3e199]: Izin Datang Terlambat
+          - generic [ref=f3e203]:
+            - term [ref=f3e206]: Tanggal Mulai
+            - definition [ref=f3e208]:
+              - generic [ref=f3e209]: 03 Dec 2026
+          - generic [ref=f3e213]:
+            - term [ref=f3e216]: Tanggal Selesai
+            - definition [ref=f3e218]:
+              - generic [ref=f3e219]: 03 Dec 2026
+          - generic [ref=f3e223]:
+            - term [ref=f3e226]: Jumlah Hari
+            - definition [ref=f3e228]:
+              - generic [ref=f3e229]: 1.00 hari
+          - generic [ref=f3e233]:
+            - term [ref=f3e236]: Status
+            - definition [ref=f3e238]:
+              - generic [ref=f3e239]: Disetujui
+          - generic [ref=f3e243]:
+            - term [ref=f3e246]: Alasan
+            - definition [ref=f3e248]:
+              - generic [ref=f3e249]: izin datang telat dikarenakan ingin mengantar keluarga ke rumah sakit
+          - generic [ref=f3e253]:
+            - term [ref=f3e256]: Atasan
+            - definition [ref=f3e258]:
+              - generic [ref=f3e259]: Milda Sari
+          - generic [ref=f3e263]:
+            - term [ref=f3e266]: Diajukan Pada
+            - definition [ref=f3e268]:
+              - generic [ref=f3e269]: 03 Dec 2026 02:49
+          - generic [ref=f3e273]:
+            - term [ref=f3e276]: Lampiran
+            - definition [ref=f3e278]:
+              - generic [ref=f3e279]: <span class="text-slate-500">Tidak ada lampiran</span>
+          - generic [ref=f3e283]:
+            - term [ref=f3e286]: Riwayat Keputusan
+            - definition [ref=f3e288]:
+              - generic [ref=f3e289]: <table class="w-full text-sm"><thead><tr class="border-b border-slate-200"><th class="px-3 py-2 text-left font-medium text-slate-500">Tanggal</th><th class="px-3 py-2 text-left font-medium text-slate-500">Tindakan</th><th class="px-3 py-2 text-left font-medium text-slate-500">Oleh</th><th class="px-3 py-2 text-left font-medium text-slate-500">Alasan</th><th class="px-3 py-2 text-left font-medium text-slate-500">Catatan Konfirmasi Atasan</th></tr></thead><tbody><tr class="border-b border-slate-100"><td class="px-3 py-2 tabular-nums">03 Dec 2026 02:50</td><td class="px-3 py-2"><span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-700">Disetujui</span></td><td class="px-3 py-2">—</td><td class="px-3 py-2">—</td><td class="px-3 py-2">—</td></tr></tbody></table>
+  - generic:
+    - status

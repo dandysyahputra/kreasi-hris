@@ -22,5 +22,6 @@ final readonly class LeaveTypeData
         public ?int $minTenureMonths = null,
         public bool $requiresArrivalTime = false,
         public ?string $latestArrivalTime = null,
+        public bool $requiresBackup = false,
     ) {}
 }

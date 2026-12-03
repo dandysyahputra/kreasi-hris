@@ -28,6 +28,16 @@ final class SaveHoliday
             throw new InvalidArgumentException('Tahun hari libur harus sesuai dengan tanggal.');
         }
 
+        $duplicate = Holiday::query()
+            ->whereDate('date', $data->date->toDateString())
+            ->where('name', $name)
+            ->when($data->id !== null, fn ($query) => $query->whereKeyNot($data->id))
+            ->exists();
+
+        if ($duplicate) {
+            throw new InvalidArgumentException('kombinasi tanggal dan nama hari libur sudah ada.');
+        }
+
         $holiday = $data->id === null
             ? new Holiday
             : Holiday::query()->findOrFail($data->id);

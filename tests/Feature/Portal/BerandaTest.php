@@ -159,6 +159,55 @@ final class BerandaTest extends TestCase
             ->assertSee('Ajukan sekarang');
     }
 
+    public function test_beranda_shows_only_pending_backup_assignment_count_without_a_missing_page_link(): void
+    {
+        $backupUser = User::factory()->create(['name' => 'Dedi']);
+        $backup = Employee::factory()->for($backupUser)->create();
+        $requester = Employee::factory()->create();
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+
+        LeaveRequest::factory()->create([
+            'employee_id' => $requester->id,
+            'leave_type_id' => $leaveType->id,
+            'backup_employee_id' => $backup->id,
+            'backup_status' => 'pending',
+            'status' => RequestStatus::Submitted->value,
+        ]);
+        LeaveRequest::factory()->create([
+            'employee_id' => $requester->id,
+            'leave_type_id' => $leaveType->id,
+            'backup_employee_id' => $backup->id,
+            'backup_status' => 'accepted',
+            'status' => RequestStatus::Approved->value,
+        ]);
+
+        $html = $this->actingAs($backupUser)
+            ->get(route('portal.dashboard'))
+            ->assertOk()
+            ->assertSee('Permintaan menjadi pengganti')
+            ->assertSeeText('1 menunggu')
+            ->assertSee('Halaman untuk menerima atau menolak permintaan pengganti belum tersedia.')
+            ->assertDontSee('href="/pengganti"', false)
+            ->getContent();
+
+        $this->assertStringNotContainsString('Alasan', $html);
+    }
+
+    public function test_ai_prefill_starts_on_beranda_and_redirects_without_creating_request(): void
+    {
+        $user = User::factory()->create();
+        Employee::factory()->for($user)->create();
+
+        Livewire::actingAs($user)
+            ->test(\App\Livewire\Beranda::class)
+            ->set('aiMessage', 'besok saya izin datang terlambat sampai jam 10')
+            ->call('prefillFromAi')
+            ->assertRedirect(route('leave-requests.create'));
+
+        $this->assertDatabaseCount('leave_requests', 0);
+        $this->assertSame('LATE_ARRIVAL', session('ai_prefill.leaveTypeCode') ?? null);
+    }
+
     public function test_quick_actions_point_to_existing_routes(): void
     {
         $user = User::factory()->create();
@@ -177,18 +226,28 @@ final class BerandaTest extends TestCase
         $this->actingAs($user)->get(route('leave-requests.index'))->assertOk();
     }
 
-    public function test_approver_sees_the_approval_link_without_a_count(): void
+    public function test_approver_sees_pending_approval_count(): void
     {
         $approverUser = User::factory()->create(['role' => UserRole::Employee]);
         $approver = Employee::factory()->for($approverUser)->create();
         $reportUser = User::factory()->create(['role' => UserRole::Employee]);
-        Employee::factory()->for($reportUser)->create(['approver_id' => $approver->id]);
+        $report = Employee::factory()->for($reportUser)->create(['approver_id' => $approver->id]);
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+
+        LeaveRequest::factory()->count(2)->create([
+            'employee_id' => $report->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted,
+            'submitted_at' => CarbonImmutable::parse('2026-12-02 09:00:00'),
+        ]);
 
         $this->actingAs($approverUser)
             ->get(route('portal.dashboard'))
             ->assertOk()
             ->assertSee('Persetujuan Tim')
-            ->assertSee('Buka Persetujuan')
+            ->assertSeeText('2 pengajuan menunggu')
+            ->assertSee('Pengajuan tertua menunggu keputusan')
+            ->assertSee('Maksimal lima pengajuan')
             ->assertSee(route('approvals.inbox'), false);
     }
 

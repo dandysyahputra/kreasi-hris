@@ -9,6 +9,9 @@ use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\DB;
+use Modules\Leave\Actions\RecordAuditLog;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -33,7 +36,7 @@ final class ResetPassword extends Component
     {
         $this->validate([
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', Password::defaults(), 'confirmed'],
         ]);
 
         $status = Password::broker()->reset([
@@ -42,7 +45,24 @@ final class ResetPassword extends Component
             'password_confirmation' => $this->password_confirmation,
             'token' => $this->token,
         ], function (User $user, string $password): void {
-            $user->forceFill(['password' => $password])->save();
+            $user->forceFill([
+                'password' => $password,
+                'remember_token' => null,
+            ])->save();
+
+            if (config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))
+                    ->where('user_id', $user->getKey())
+                    ->delete();
+            }
+
+            app(RecordAuditLog::class)->handle(
+                action: 'identity.password.reset',
+                auditable: $user,
+                before: ['password_changed' => false],
+                after: ['password_changed' => true],
+                actorUserId: (int) $user->getKey(),
+            );
             Auth::login($user);
             session()->regenerate();
         });

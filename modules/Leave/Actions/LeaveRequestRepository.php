@@ -11,8 +11,12 @@ use Modules\Employee\Contracts\EmployeeContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\DTOs\LeaveRequestCounts;
 use Modules\Leave\DTOs\LeaveRequestData;
+use Modules\Leave\Enums\BackupStatus;
 use Modules\Leave\Enums\RequestStatus;
+use Modules\Leave\Models\LeaveBalanceEntry;
 use Modules\Leave\Models\LeaveRequest;
+use Modules\Leave\Models\LeaveType;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final class LeaveRequestRepository
 {
@@ -46,6 +50,16 @@ final class LeaveRequestRepository
         return LeaveRequest::query()->whereKey($id)->lockForUpdate()->first();
     }
 
+    public function findOwnedDraftForUpdate(int $draftId, int $employeeId): ?LeaveRequest
+    {
+        return LeaveRequest::query()
+            ->whereKey($draftId)
+            ->where('employee_id', $employeeId)
+            ->where('status', RequestStatus::Draft)
+            ->lockForUpdate()
+            ->first();
+    }
+
     /**
      * @return list<LeaveRequest>
      */
@@ -53,6 +67,46 @@ final class LeaveRequestRepository
     {
         return LeaveRequest::query()
             ->where('status', RequestStatus::Submitted)
+            ->orderBy('submitted_at')
+            ->orderBy('id')
+            ->get()
+            ->all();
+    }
+
+    /**
+     * @return list<LeaveRequest>
+     */
+    public function monthlyRequests(int $year, int $month): array
+    {
+        $start = CarbonImmutable::create($year, $month, 1)->startOfMonth();
+        $end = $start->endOfMonth();
+
+        return LeaveRequest::query()
+            ->whereDate('start_date', '<=', $end->toDateString())
+            ->whereDate('end_date', '>=', $start->toDateString())
+            ->orderBy('start_date')
+            ->orderBy('id')
+            ->get()
+            ->all();
+    }
+
+    /**
+     * @param  list<int>  $employeeIds
+     * @return list<LeaveRequest>
+     */
+    public function teamRequestsBetween(array $employeeIds, CarbonImmutable $startDate, CarbonImmutable $endDate): array
+    {
+        if ($employeeIds === []) {
+            return [];
+        }
+
+        return LeaveRequest::query()
+            ->whereIn('employee_id', $employeeIds)
+            ->whereIn('status', [RequestStatus::Submitted, RequestStatus::Approved])
+            ->whereDate('start_date', '<=', $endDate->toDateString())
+            ->whereDate('end_date', '>=', $startDate->toDateString())
+            ->orderBy('start_date')
+            ->orderBy('end_date')
             ->orderBy('id')
             ->get()
             ->all();
@@ -72,6 +126,60 @@ final class LeaveRequestRepository
     }
 
     /**
+     * @return LengthAwarePaginator<LeaveRequest>
+     */
+    public function paginateForEmployee(
+        int $employeeId,
+        int $page,
+        int $perPage,
+        ?string $status,
+        ?int $year,
+        ?int $leaveTypeId,
+        ?string $search,
+    ): LengthAwarePaginator {
+        $query = LeaveRequest::query()
+            ->where('employee_id', $employeeId);
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        if ($year !== null) {
+            $query->whereYear('submitted_at', $year);
+        }
+
+        if ($leaveTypeId !== null) {
+            $query->where('leave_type_id', $leaveTypeId);
+        }
+
+        $search = $search === null ? null : trim($search);
+
+        if ($search !== null && $search !== '') {
+            $numericId = ctype_digit(ltrim($search, '#'))
+                ? (int) ltrim($search, '#')
+                : null;
+
+            $query->where(function ($builder) use ($numericId, $search): void {
+                if ($numericId !== null) {
+                    $builder->whereKey($numericId);
+                }
+
+                $builder->orWhereIn(
+                    'leave_type_id',
+                    LeaveType::query()
+                        ->select('id')
+                        ->where('name', 'like', '%'.$search.'%'),
+                );
+            });
+        }
+
+        return $query
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, ['*'], 'page', $page);
+    }
+
+    /**
      * @return list<LeaveRequest>
      */
     public function submittedRequestsForApprover(int $employeeApproverId): array
@@ -83,6 +191,7 @@ final class LeaveRequestRepository
                     ->from('employees')
                     ->where('approver_id', $employeeApproverId);
             })
+            ->orderBy('submitted_at')
             ->orderBy('id')
             ->get()
             ->all();
@@ -96,17 +205,56 @@ final class LeaveRequestRepository
 
     public function hasOverlap(int $employeeId, CarbonImmutable $startDate, CarbonImmutable $endDate): bool
     {
+        return $this->hasOverlapExcluding($employeeId, $startDate, $endDate, null);
+    }
+
+    public function hasOverlapExcluding(
+        int $employeeId,
+        CarbonImmutable $startDate,
+        CarbonImmutable $endDate,
+        ?int $excludeRequestId,
+    ): bool {
         $statuses = array_values(array_filter(
             array_map(static fn (RequestStatus $status): ?string => $status->blocksOverlap() ? $status->value : null, RequestStatus::cases()),
             static fn (?string $status): bool => $status !== null,
         ));
 
-        return LeaveRequest::query()
+        $query = LeaveRequest::query()
             ->where('employee_id', $employeeId)
             ->whereIn('status', $statuses)
             ->where('start_date', '<=', $endDate->endOfDay()->toDateTimeString())
-            ->where('end_date', '>=', $startDate->startOfDay()->toDateTimeString())
-            ->exists();
+            ->where('end_date', '>=', $startDate->startOfDay()->toDateTimeString());
+
+        if ($excludeRequestId !== null) {
+            $query->whereKeyNot($excludeRequestId);
+        }
+
+        return $query->exists();
+    }
+
+    public function hasHistoryForEmployee(int $employeeId): bool
+    {
+        return LeaveRequest::query()
+            ->where('employee_id', $employeeId)
+            ->exists()
+            || LeaveBalanceEntry::query()
+                ->where('employee_id', $employeeId)
+                ->exists();
+    }
+
+    public function isBackupCommittedForOverlap(int $backupEmployeeId, CarbonImmutable $startDate, CarbonImmutable $endDate, ?int $excludeRequestId = null): bool
+    {
+        $query = LeaveRequest::query()
+            ->where('backup_employee_id', $backupEmployeeId)
+            ->whereIn('backup_status', [BackupStatus::Pending->value, BackupStatus::Accepted->value])
+            ->where('start_date', '<=', $endDate->endOfDay()->toDateTimeString())
+            ->where('end_date', '>=', $startDate->startOfDay()->toDateTimeString());
+
+        if ($excludeRequestId !== null) {
+            $query->whereKeyNot($excludeRequestId);
+        }
+
+        return $query->exists();
     }
 
     public function usedDays(
@@ -204,6 +352,13 @@ final class LeaveRequestRepository
         $submittedAt = $request->getAttribute('submitted_at');
         $status = $request->getAttribute('status');
         $days = $request->getAttribute('days');
+        $backupEmployeeId = $request->getAttribute('backup_employee_id');
+        $backupStatus = $request->getAttribute('backup_status');
+        $backupIsApprover = $request->getAttribute('backup_is_approver');
+        $handoverNote = $request->getAttribute('handover_note');
+        $backupName = $backupEmployeeId !== null
+            ? $this->employees->findById((int) $backupEmployeeId)?->name
+            : null;
 
         return new LeaveRequestData(
             id: (int) $request->getKey(),
@@ -220,6 +375,11 @@ final class LeaveRequestRepository
             submittedAt: $submittedAt instanceof CarbonInterface ? CarbonImmutable::instance($submittedAt) : null,
             employeeName: $employeeName,
             leaveTypeName: $leaveTypeName,
+            backupEmployeeId: $backupEmployeeId !== null ? (int) $backupEmployeeId : null,
+            backupStatus: $backupStatus !== null ? (string) $backupStatus : null,
+            backupIsApprover: (bool) $backupIsApprover,
+            handoverNote: $handoverNote !== null ? (string) $handoverNote : null,
+            backupName: $backupName !== null ? (string) $backupName : null,
         );
     }
 }

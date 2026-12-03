@@ -25,6 +25,12 @@ class LeaveRequest extends Model
         'days',
         'status',
         'submitted_at',
+        'backup_employee_id',
+        'backup_status',
+        'backup_responded_at',
+        'backup_is_approver',
+        'handover_note',
+        'backup_reminded_at',
     ];
 
     /**
@@ -38,6 +44,9 @@ class LeaveRequest extends Model
             'days' => 'decimal:2',
             'status' => RequestStatus::class,
             'submitted_at' => 'immutable_datetime',
+            'backup_responded_at' => 'immutable_datetime',
+            'backup_reminded_at' => 'immutable_datetime',
+            'backup_is_approver' => 'boolean',
         ];
     }
 

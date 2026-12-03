@@ -75,6 +75,7 @@ final class LeaveTypeRepository implements LeaveTypeContract
             minTenureMonths: $leaveType->getAttribute('min_tenure_months') !== null ? (int) $leaveType->getAttribute('min_tenure_months') : null,
             requiresArrivalTime: (bool) $leaveType->getAttribute('requires_arrival_time'),
             latestArrivalTime: $leaveType->getAttribute('latest_arrival_time') !== null ? (string) $leaveType->getAttribute('latest_arrival_time') : null,
+            requiresBackup: (bool) $leaveType->getAttribute('requires_backup'),
         );
     }
 }

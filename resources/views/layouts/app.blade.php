@@ -15,7 +15,7 @@
 
         @stack('styles')
     </head>
-    <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
         <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-white">
             Lewati ke konten utama
         </a>
@@ -50,6 +50,15 @@
             <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-6xl px-4 py-6 pb-28 sm:px-6 lg:px-8 lg:py-10 lg:pb-12">
                 {{ $slot }}
             </main>
+        </div>
+
+        <div
+            wire:loading.flex
+            role="status"
+            aria-live="polite"
+            class="fixed bottom-20 left-1/2 z-[60] hidden -translate-x-1/2 items-center rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg lg:bottom-6"
+        >
+            Memproses…
         </div>
 
         @livewireScripts

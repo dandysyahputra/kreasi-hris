@@ -1,0 +1,118 @@
+- generic [active] [ref=f32e1]:
+  - link "Langsung ke konten" [ref=f32e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Bilah atas" [ref=f32e4]:
+    - generic "Konteks halaman" [ref=f32e5]:
+      - strong [ref=f32e6]: HRIS
+      - generic [ref=f32e7]: Pengajuan & Persetujuan
+      - generic [aria-hidden] [ref=f32e8]: /
+      - generic [ref=f32e9]: Administrasi HR
+    - generic [ref=f32e10]:
+      - generic [ref=f32e11]:
+        - button "Buka notifikasi" [disabled]
+      - button "Menu pengguna" [ref=f32e14] [cursor=pointer]:
+        - img "Avatar Super Admin" [ref=f32e15]
+  - generic [ref=f32e16]:
+    - generic [ref=f32e18]:
+      - generic "HRIS" [ref=f32e19]:
+        - generic [aria-hidden] [ref=f32e20]: +
+        - generic [ref=f32e21]:
+          - strong [ref=f32e22]: HRIS
+          - generic [ref=f32e23]: HRIS
+      - navigation "Navigasi sidebar" [ref=f32e24]:
+        - list [ref=f32e25]:
+          - listitem [ref=f32e26]:
+            - list [ref=f32e27]:
+              - listitem [ref=f32e28]:
+                - link "Dasbor" [ref=f32e29] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin
+          - listitem [ref=f32e33]:
+            - generic [ref=f32e34] [cursor=pointer]:
+              - generic [ref=f32e35]: Karyawan
+              - button "Karyawan" [expanded] [ref=f32e36]
+            - list [ref=f32e39]:
+              - listitem [ref=f32e40]:
+                - link "Karyawan" [ref=f32e41] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/employees
+          - listitem [ref=f32e45]:
+            - generic [ref=f32e46] [cursor=pointer]:
+              - generic [ref=f32e47]: Cuti & Izin
+              - button "Cuti & Izin" [expanded] [ref=f32e48]
+            - list [ref=f32e51]:
+              - listitem [ref=f32e52]:
+                - link "Jenis Pengajuan" [ref=f32e53] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-types
+              - listitem [ref=f32e57]:
+                - link "Hari Libur" [ref=f32e58] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/holidays
+              - listitem [ref=f32e62]:
+                - link "Aturan Hak Cuti" [ref=f32e63] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-entitlement-rules
+              - listitem [ref=f32e67]:
+                - link "Pengajuan Cuti & Izin" [ref=f32e68] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-requests
+              - listitem [ref=f32e72]:
+                - link "Koreksi Saldo Cuti" [ref=f32e73] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/correct-leave-balance
+              - listitem [ref=f32e77]:
+                - link "Riwayat Saldo Cuti" [ref=f32e78] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-balance-entries
+          - listitem [ref=f32e82]:
+            - generic [ref=f32e83] [cursor=pointer]:
+              - generic [ref=f32e84]: Identitas
+              - button "Identitas" [expanded] [ref=f32e85]
+            - list [ref=f32e88]:
+              - listitem [ref=f32e89]:
+                - link "Akun Pengguna" [ref=f32e90] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/users
+          - listitem [ref=f32e94]:
+            - generic [ref=f32e95] [cursor=pointer]:
+              - generic [ref=f32e96]: Sistem
+              - button "Sistem" [expanded] [ref=f32e97]
+            - list [ref=f32e100]:
+              - listitem [ref=f32e101]:
+                - link "Audit Log" [ref=f32e102] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/audit-logs
+      - button "Keluar dari HRIS" [ref=f32e108] [cursor=pointer]:
+        - generic [ref=f32e111]: Keluar
+    - main [ref=f32e113]:
+      - region "Administrasi HR" [ref=f32e118]:
+        - generic [ref=f32e119]:
+          - paragraph [ref=f32e120]: Pengaturan Sistem
+          - heading "Administrasi HR" [level=1] [ref=f32e121]
+          - paragraph [ref=f32e122]: Kelola karyawan, aturan pengajuan, saldo, dan laporan.
+        - generic [ref=f32e123]:
+          - link "Karyawan Kelola profil, tanggal masuk, atasan, dan status aktif." [ref=f32e124] [cursor=pointer]:
+            - /url: /admin/employees
+            - strong [ref=f32e125]: Karyawan
+            - generic [ref=f32e126]: Kelola profil, tanggal masuk, atasan, dan status aktif.
+          - link "Akun Buat akun, atur peran, dan reset kata sandi." [ref=f32e127] [cursor=pointer]:
+            - /url: /admin/users
+            - strong [ref=f32e128]: Akun
+            - generic [ref=f32e129]: Buat akun, atur peran, dan reset kata sandi.
+          - link "Jenis Pengajuan Atur kuota, lampiran, dan metode hitung hari." [ref=f32e130] [cursor=pointer]:
+            - /url: /admin/leave-types
+            - strong [ref=f32e131]: Jenis Pengajuan
+            - generic [ref=f32e132]: Atur kuota, lampiran, dan metode hitung hari.
+          - link "Hari Libur Kelola kalender nasional dan cuti bersama." [ref=f32e133] [cursor=pointer]:
+            - /url: /admin/holidays
+            - strong [ref=f32e134]: Hari Libur
+            - generic [ref=f32e135]: Kelola kalender nasional dan cuti bersama.
+          - link "Aturan Hak Cuti Atur hak tahunan berdasarkan masa kerja." [ref=f32e136] [cursor=pointer]:
+            - /url: /admin/leave-entitlement-rules
+            - strong [ref=f32e137]: Aturan Hak Cuti
+            - generic [ref=f32e138]: Atur hak tahunan berdasarkan masa kerja.
+          - link "Koreksi Saldo Lakukan penyesuaian ledger dengan alasan audit." [ref=f32e139] [cursor=pointer]:
+            - /url: /admin/correct-leave-balance
+            - strong [ref=f32e140]: Koreksi Saldo
+            - generic [ref=f32e141]: Lakukan penyesuaian ledger dengan alasan audit.
+          - link "Riwayat Saldo Tinjau pemberian, pemakaian, koreksi, dan pembalikan." [ref=f32e142] [cursor=pointer]:
+            - /url: /admin/leave-balance-entries
+            - strong [ref=f32e143]: Riwayat Saldo
+            - generic [ref=f32e144]: Tinjau pemberian, pemakaian, koreksi, dan pembalikan.
+          - link "Audit Log Telusuri perubahan pengajuan, saldo, dan konfigurasi." [ref=f32e145] [cursor=pointer]:
+            - /url: /admin/audit-logs
+            - strong [ref=f32e146]: Audit Log
+            - generic [ref=f32e147]: Telusuri perubahan pengajuan, saldo, dan konfigurasi.
+  - generic:
+    - status

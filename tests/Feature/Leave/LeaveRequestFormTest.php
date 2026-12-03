@@ -24,6 +24,7 @@ use Modules\Leave\Enums\QuotaPeriod;
 use Modules\Leave\Models\LeaveBalanceEntry;
 use Modules\Leave\Models\LeaveRequest;
 use Modules\Leave\Models\LeaveType;
+use Modules\Leave\Enums\RequestStatus;
 use Tests\TestCase;
 use UnexpectedValueException;
 
@@ -43,6 +44,29 @@ class LeaveRequestFormTest extends TestCase
         CarbonImmutable::setTestNow();
 
         parent::tearDown();
+    }
+
+    public function test_ai_prefill_only_updates_form_fields_without_creating_request(): void
+    {
+        $employee = $this->actingEmployee();
+        $lateArrival = LeaveType::factory()->lateArrival()->create();
+
+        session()->flash('ai_prefill', [
+            'leaveTypeId' => $lateArrival->id,
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-01',
+            'arrivalTime' => '10:00',
+        ]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->assertSet('leaveTypeId', $lateArrival->id)
+            ->assertSet('startDate', '2026-12-01')
+            ->assertSet('endDate', '2026-12-01')
+            ->assertSet('arrivalTime', '10:00')
+            ->assertSee('Saran dari teks telah diisi');
+
+        $this->assertDatabaseCount('leave_requests', 0);
+        $this->assertSame($employee->id, $employee->id);
     }
 
     public function test_authenticated_employee_can_open_the_form_page(): void
@@ -73,6 +97,175 @@ class LeaveRequestFormTest extends TestCase
             ->assertSee('Pengajuan Cuti');
     }
 
+    public function test_backup_fields_are_only_shown_for_types_that_require_a_backup(): void
+    {
+        $this->actingEmployee();
+        $regularType = $this->createLeaveType();
+        $backupType = $this->createLeaveType(['requires_backup' => true]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $regularType->id)
+            ->assertDontSee('Pengganti selama cuti')
+            ->assertDontSee('Catatan serah terima')
+            ->set('leaveTypeId', $backupType->id)
+            ->assertSee('Pengganti selama cuti')
+            ->assertSee('Catatan serah terima');
+    }
+
+    public function test_backup_selection_is_required_when_the_selected_type_requires_one(): void
+    {
+        $this->actingEmployee();
+        $leaveType = $this->createLeaveType(['requires_backup' => true]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-07')
+            ->set('reason', 'Keperluan keluarga')
+            ->call('save')
+            ->assertHasErrors('backupSelection')
+            ->assertSee('Pilih pengganti atau pilih Dikover atasan langsung.');
+
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_backup_select_lists_eligible_teammates_but_not_the_requester(): void
+    {
+        $approver = Employee::factory()->create(['is_active' => true]);
+        $requester = $this->actingEmployee(['approver_id' => $approver->id]);
+        $backupUser = User::factory()->create(['name' => 'Dedi']);
+        $backup = Employee::factory()->for($backupUser)->create([
+            'is_active' => true,
+            'approver_id' => $approver->id,
+        ]);
+        $leaveType = $this->createLeaveType(['requires_backup' => true]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->assertSee('value="'.$backup->id.'"', false)
+            ->assertDontSee('value="'.$requester->id.'"', false);
+    }
+
+    public function test_empty_eligible_backup_list_offers_direct_approver_and_saves_it(): void
+    {
+        $employee = $this->actingEmployee();
+        $leaveType = $this->createLeaveType(['requires_backup' => true]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->assertSee('Tidak ada rekan kerja yang memenuhi syarat')
+            ->assertSee('Dikover atasan langsung')
+            ->set('backupSelection', 'approver')
+            ->set('handoverNote', 'Berikan pekerjaan aktif kepada atasan.')
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-07')
+            ->set('reason', 'Keperluan keluarga')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('leave_requests', [
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'backup_employee_id' => null,
+            'backup_is_approver' => true,
+            'handover_note' => 'Berikan pekerjaan aktif kepada atasan.',
+        ]);
+    }
+
+    public function test_preview_explains_backup_unavailability_and_two_way_conflict(): void
+    {
+        $approver = Employee::factory()->create(['is_active' => true]);
+        $requester = $this->actingEmployee(['approver_id' => $approver->id]);
+        $backup = Employee::factory()->create([
+            'is_active' => true,
+            'approver_id' => $approver->id,
+        ]);
+        $otherEmployee = Employee::factory()->create(['is_active' => true]);
+        $leaveType = $this->createLeaveType(['requires_backup' => true]);
+
+        LeaveRequest::factory()->create([
+            'employee_id' => $backup->id,
+            'leave_type_id' => $leaveType->id,
+            'start_date' => '2026-12-04',
+            'end_date' => '2026-12-04',
+            'status' => 'submitted',
+        ]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('backupSelection', (string) $backup->id)
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-04')
+            ->assertSee($backup->user->name.' sedang tidak tersedia pada tanggal tersebut.');
+
+        LeaveRequest::query()->where('employee_id', $backup->id)->delete();
+        LeaveRequest::factory()->create([
+            'employee_id' => $otherEmployee->id,
+            'leave_type_id' => $leaveType->id,
+            'start_date' => '2026-12-04',
+            'end_date' => '2026-12-04',
+            'status' => 'submitted',
+            'backup_employee_id' => $backup->id,
+            'backup_status' => 'pending',
+        ]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('backupSelection', (string) $backup->id)
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-04')
+            ->assertSee($backup->user->name.' sudah menjadi pengganti pada pengajuan lain di tanggal tersebut.');
+
+        $this->assertSame($requester->approver_id, $backup->approver_id);
+    }
+
+    public function test_selected_backup_is_stored_with_the_handover_note(): void
+    {
+        $approver = Employee::factory()->create(['is_active' => true]);
+        $requester = $this->actingEmployee(['approver_id' => $approver->id]);
+        $backup = Employee::factory()->create([
+            'is_active' => true,
+            'approver_id' => $approver->id,
+        ]);
+        $leaveType = $this->createLeaveType(['requires_backup' => true]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('backupSelection', (string) $backup->id)
+            ->set('handoverNote', 'Serahkan jadwal cetak kepada rekan satu tim.')
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-07')
+            ->set('reason', 'Keperluan keluarga')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('leave_requests', [
+            'employee_id' => $requester->id,
+            'leave_type_id' => $leaveType->id,
+            'backup_employee_id' => $backup->id,
+            'backup_status' => 'pending',
+            'handover_note' => 'Serahkan jadwal cetak kepada rekan satu tim.',
+        ]);
+    }
+
+    public function test_backup_handover_note_is_limited_to_500_characters(): void
+    {
+        $this->actingEmployee();
+        $leaveType = $this->createLeaveType(['requires_backup' => true]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('backupSelection', 'approver')
+            ->set('handoverNote', str_repeat('a', 501))
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-04')
+            ->set('reason', 'Keperluan keluarga')
+            ->call('save')
+            ->assertHasErrors('handoverNote');
+
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
     public function test_form_submits_request_with_calculated_days(): void
     {
         $employee = $this->actingEmployee();
@@ -100,6 +293,108 @@ class LeaveRequestFormTest extends TestCase
         ]);
     }
 
+    public function test_employee_can_save_edit_delete_and_submit_a_draft(): void
+    {
+        Storage::fake('private');
+
+        $employee = $this->actingEmployee();
+        $leaveType = $this->createLeaveType();
+
+        $component = Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('startDate', '2026-12-04')
+            ->set('endDate', '2026-12-07')
+            ->set('reason', 'Rencana cuti keluarga')
+            ->call('saveDraft')
+            ->assertHasNoErrors()
+            ->assertSet('draftId', fn (mixed $value): bool => is_int($value));
+
+        $draftId = $component->get('draftId');
+
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $draftId,
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => 'draft',
+            'submitted_at' => null,
+        ]);
+        $this->assertDatabaseCount('leave_balance_entries', 0);
+
+        $component
+            ->set('reason', 'Rencana cuti keluarga diperbarui')
+            ->call('saveDraft')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseCount('leave_requests', 1);
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $draftId,
+            'reason' => 'Rencana cuti keluarga diperbarui',
+            'status' => 'draft',
+        ]);
+
+        $component
+            ->call('submitDraft')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $draftId,
+            'status' => 'submitted',
+        ]);
+
+        $component
+            ->call('submitDraft')
+            ->assertSet('formError', 'Draft sudah dikirim atau tidak dapat dikirim lagi.');
+
+        $this->assertDatabaseCount('leave_requests', 1);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->set('leaveTypeId', $leaveType->id)
+            ->set('startDate', '2026-12-08')
+            ->set('endDate', '2026-12-09')
+            ->set('reason', 'Draft yang dihapus')
+            ->call('saveDraft')
+            ->assertHasNoErrors()
+            ->call('deleteDraft')
+            ->assertSet('draftId', null);
+
+        $this->assertDatabaseMissing('leave_requests', [
+            'employee_id' => $employee->id,
+            'reason' => 'Draft yang dihapus',
+        ]);
+    }
+
+    public function test_draft_is_editable_only_by_its_owner(): void
+    {
+        $ownerUser = User::factory()->create();
+        $owner = Employee::factory()->create([
+            'user_id' => $ownerUser->id,
+            'is_active' => true,
+        ]);
+        $otherUser = User::factory()->create();
+        Employee::factory()->create([
+            'user_id' => $otherUser->id,
+            'is_active' => true,
+        ]);
+        $leaveType = $this->createLeaveType();
+
+        $draft = LeaveRequest::factory()->create([
+            'employee_id' => $owner->id,
+            'leave_type_id' => $leaveType->id,
+            'reason' => 'Draft milik pemilik',
+            'status' => RequestStatus::Draft,
+            'submitted_at' => null,
+        ]);
+
+        $this->actingAs($ownerUser)
+            ->get(route('leave-requests.draft', ['draft' => $draft->id]))
+            ->assertOk()
+            ->assertSee('Draft milik pemilik');
+
+        $this->actingAs($otherUser)
+            ->get(route('leave-requests.draft', ['draft' => $draft->id]))
+            ->assertNotFound();
+    }
+
     public function test_form_requires_a_reason(): void
     {
         $this->actingEmployee();
@@ -111,6 +406,17 @@ class LeaveRequestFormTest extends TestCase
             ->set('endDate', '2026-12-07')
             ->call('save')
             ->assertHasErrors('reason');
+    }
+
+    public function test_guest_is_redirected_and_admin_without_employee_profile_is_denied_from_the_form(): void
+    {
+        $this->get('/pengajuan/baru')->assertRedirect('/login');
+
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get('/pengajuan/baru')
+            ->assertForbidden();
     }
 
     public function test_required_attachment_is_stored_on_private_disk(): void
@@ -264,13 +570,16 @@ class LeaveRequestFormTest extends TestCase
         $this->assertSame('11:45', substr((string) $request->getAttribute('arrival_time'), 0, 5));
     }
 
-    private function actingEmployee(): Employee
+    /**
+     * @param  array<string, mixed>  $employeeAttributes
+     */
+    private function actingEmployee(array $employeeAttributes = []): Employee
     {
         $user = User::factory()->create();
-        $employee = Employee::factory()->create([
+        $employee = Employee::factory()->create(array_merge([
             'user_id' => $user->id,
             'is_active' => true,
-        ]);
+        ], $employeeAttributes));
         $this->actingAs($user);
 
         return $employee;

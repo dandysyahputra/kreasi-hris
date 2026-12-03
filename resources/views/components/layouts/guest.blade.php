@@ -17,7 +17,7 @@
 
         @stack('styles')
     </head>
-    <body class="flex min-h-screen min-h-dvh flex-col bg-slate-50 text-slate-900 antialiased">
+    <body class="flex min-h-screen min-h-dvh flex-col bg-slate-50 font-sans text-slate-900 antialiased">
         <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-white">
             Lewati ke konten utama
         </a>
@@ -37,7 +37,7 @@
         </main>
 
         <footer class="border-t border-slate-200 bg-white">
-            <div class="mx-auto max-w-5xl px-4 py-4 text-xs text-slate-500 sm:px-6">
+            <div class="mx-auto max-w-5xl px-4 py-4 text-center text-xs text-slate-500 sm:px-6">
                 &copy; {{ date('Y') }} Kreasi Advertising
             </div>
         </footer>

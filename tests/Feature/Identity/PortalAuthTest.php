@@ -217,6 +217,21 @@ final class PortalAuthTest extends TestCase
         Notification::assertSentTo($user, ResetPasswordNotification::class);
     }
 
+    public function test_employee_reset_password_requires_twelve_characters(): void
+    {
+        $user = User::factory()->create(['role' => UserRole::Employee]);
+        $token = Password::broker()->createToken($user);
+
+        Livewire::withQueryParams(['email' => $user->email])
+            ->test(ResetPasswordComponent::class, ['token' => $token])
+            ->set('password', 'short')
+            ->set('password_confirmation', 'short')
+            ->call('resetPassword')
+            ->assertHasErrors('password');
+
+        $this->assertTrue(Hash::check('password', (string) $user->fresh()->password));
+    }
+
     public function test_employee_can_reset_password(): void
     {
         $user = User::factory()->create(['role' => UserRole::Employee]);
@@ -224,12 +239,17 @@ final class PortalAuthTest extends TestCase
 
         Livewire::withQueryParams(['email' => $user->email])
             ->test(ResetPasswordComponent::class, ['token' => $token])
-            ->set('password', 'new-password')
-            ->set('password_confirmation', 'new-password')
+            ->set('password', 'New-password-123')
+            ->set('password_confirmation', 'New-password-123')
             ->call('resetPassword')
             ->assertRedirect('/beranda');
 
-        $this->assertTrue(Hash::check('new-password', (string) $user->fresh()->password));
+        $this->assertTrue(Hash::check('New-password-123', (string) $user->fresh()->password));
+        $this->assertNull($user->fresh()->getRawOriginal('remember_token'));
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'identity.password.reset',
+            'actor_user_id' => $user->id,
+        ]);
         $this->assertAuthenticatedAs($user);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Filament\Resources\Pages\CreateRecord;
@@ -33,18 +34,30 @@ class CreateUser extends CreateRecord
     {
         $record = $this->getRecord();
         $userId = Auth::id() ? (int) Auth::id() : null;
+        $after = $record->toArray();
+        $after['password_changed'] = true;
 
         event(new UserChanged(
             userId: (int) $record->getKey(),
             action: 'created',
             before: null,
-            after: $record->toArray(),
+            after: $after,
             actorUserId: $userId,
         ));
     }
 
     protected function getRedirectUrl(): string
     {
+        $record = $this->getRecord();
+        $rawRole = $record->getAttribute('role');
+        $role = $rawRole instanceof UserRole
+            ? $rawRole
+            : (is_string($rawRole) ? UserRole::tryFrom($rawRole) : null);
+
+        if ($role === UserRole::Employee) {
+            return EmployeeResource::getUrl('create', ['user_id' => $record->getKey()]);
+        }
+
         return $this->getResource()::getUrl('index');
     }
 

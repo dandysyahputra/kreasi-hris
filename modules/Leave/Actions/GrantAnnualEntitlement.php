@@ -10,7 +10,6 @@ use Modules\Leave\Contracts\LeaveBalanceContract;
 use Modules\Leave\DTOs\LeaveBalanceEntryData;
 use Modules\Leave\Enums\LeaveBalanceEntryType;
 use Modules\Leave\Models\LeaveBalanceEntry;
-use Modules\Leave\Models\LeaveEntitlementRule;
 use Modules\Leave\Models\LeaveType;
 
 final class GrantAnnualEntitlement
@@ -18,23 +17,19 @@ final class GrantAnnualEntitlement
     public function __construct(
         private readonly PostLeaveBalanceEntry $postEntry,
         private readonly LeaveBalanceContract $balances,
+        private readonly ResolveAnnualEntitlementGrant $resolver,
     ) {}
 
     public function handle(int $employeeId, CarbonImmutable $joinDate, LeaveType $leaveType, CarbonImmutable $asOfDate, ?int $actorUserId = null): ?LeaveBalanceEntry
     {
-        $tenureMonths = $this->tenureMonths($joinDate, $asOfDate);
+        $grant = $this->resolver->handle($leaveType, $joinDate, $asOfDate);
 
-        $rule = $this->resolveRule($leaveType, $tenureMonths);
-        if ($rule === null) {
+        if ($grant === null) {
             return null;
         }
 
-        $entitlementDays = (float) $rule->getAttribute('entitlement_days');
-        if ($entitlementDays <= 0.0) {
-            return null;
-        }
-
-        $referenceId = $this->referenceId($rule, $joinDate, $tenureMonths);
+        $entitlementDays = $grant['entitlementDays'];
+        $referenceId = $grant['referenceId'];
 
         return DB::transaction(function () use ($employeeId, $leaveType, $asOfDate, $actorUserId, $entitlementDays, $referenceId): ?LeaveBalanceEntry {
             $accrualExists = LeaveBalanceEntry::query()
@@ -78,45 +73,5 @@ final class GrantAnnualEntitlement
                 actorUserId: $actorUserId,
             ));
         });
-    }
-
-    private function tenureMonths(CarbonImmutable $joinDate, CarbonImmutable $asOfDate): int
-    {
-        $months = ($asOfDate->year - $joinDate->year) * 12 + ($asOfDate->month - $joinDate->month);
-        if ($months <= 0) {
-            return 0;
-        }
-
-        if ($asOfDate->lt($joinDate->addMonthsNoOverflow($months))) {
-            $months--;
-        }
-
-        return max(0, $months);
-    }
-
-    private function resolveRule(LeaveType $leaveType, int $tenureMonths): ?LeaveEntitlementRule
-    {
-        return LeaveEntitlementRule::query()
-            ->where('leave_type_id', (int) $leaveType->getKey())
-            ->where('is_active', true)
-            ->where('min_tenure_months', '<=', $tenureMonths)
-            ->where(function ($query) use ($tenureMonths): void {
-                $query->whereNull('max_tenure_months')
-                    ->orWhere('max_tenure_months', '>=', $tenureMonths);
-            })
-            ->orderByDesc('min_tenure_months')
-            ->first();
-    }
-
-    private function referenceId(LeaveEntitlementRule $rule, CarbonImmutable $joinDate, int $tenureMonths): string
-    {
-        $ruleId = (int) $rule->getKey();
-        $maxTenureMonths = $rule->getAttribute('max_tenure_months');
-
-        $cycleMonths = $maxTenureMonths === null
-            ? intdiv($tenureMonths, 12) * 12
-            : (int) $rule->getAttribute('min_tenure_months');
-
-        return $ruleId.':cycle:'.$joinDate->addMonthsNoOverflow($cycleMonths)->toDateString();
     }
 }

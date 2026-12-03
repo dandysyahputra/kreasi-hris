@@ -6,6 +6,7 @@ namespace App\Livewire;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Modules\Employee\Contracts\EmployeeContract;
@@ -14,6 +15,8 @@ use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\DTOs\ApproveLeaveRequestData;
 use Modules\Leave\DTOs\CancelLeaveRequestData;
 use Modules\Leave\DTOs\RejectLeaveRequestData;
+use UnexpectedValueException;
+use Throwable;
 
 final class ApprovalInbox extends Component
 {
@@ -24,6 +27,10 @@ final class ApprovalInbox extends Component
     public string $reason = '';
 
     public ?string $confirmationNote = null;
+
+    public ?int $reassignApproverId = null;
+
+    public string $reassignReason = '';
 
     public ?string $formError = null;
 
@@ -60,8 +67,34 @@ final class ApprovalInbox extends Component
         return app(LeaveRequestContract::class)->pendingForApprover($userId, $role);
     }
 
+    #[Computed]
+    public function requiresOnBehalfNote(): bool
+    {
+        if ($this->selectedRequestId === null) {
+            return false;
+        }
+
+        return app(LeaveRequestContract::class)
+            ->decisionEligibility($this->selectedRequestId, (int) Auth::id(), $this->actorRole())
+            ->requiresOnBehalfNote;
+    }
+
     public function openAction(int $requestId, string $type): void
     {
+        if ($type === 'approve') {
+            $request = app(LeaveRequestContract::class)->findForActor(
+                $requestId,
+                (int) Auth::id(),
+                $this->actorRole(),
+            );
+
+            if ($request?->backupStatus === 'declined') {
+                $this->formError = 'Pengganti menolak. Minta pemohon memilih pengganti lain.';
+
+                return;
+            }
+        }
+
         $this->selectedRequestId = $requestId;
         $this->actionType = $type;
         $this->reason = '';
@@ -75,6 +108,64 @@ final class ApprovalInbox extends Component
         $this->actionType = '';
         $this->reason = '';
         $this->confirmationNote = null;
+    }
+
+    #[Computed]
+    public function activeEmployees(): array
+    {
+        if (! $this->actorRole()->isAdmin()) {
+            return [];
+        }
+
+        return app(EmployeeContract::class)->activeEmployees();
+    }
+
+    #[Computed]
+    public function invalidApproverCount(): int
+    {
+        if (! $this->actorRole()->isAdmin()) {
+            return 0;
+        }
+
+        return count(app(LeaveRequestContract::class)->pendingWithInvalidApprover());
+    }
+
+    public function reassignApprover(int $requestId): void
+    {
+        $this->formError = null;
+        $this->successMessage = null;
+
+        if ($this->reassignApproverId === null) {
+            $this->formError = 'Pilih approver baru.';
+
+            return;
+        }
+
+        if (trim($this->reassignReason) === '') {
+            $this->formError = 'Alasan penugasan ulang wajib diisi.';
+
+            return;
+        }
+
+        try {
+            app(LeaveRequestContract::class)->reassignApprover(
+                requestId: $requestId,
+                newApproverEmployeeId: $this->reassignApproverId,
+                actorUserId: (int) Auth::id(),
+                actorRole: $this->actorRole(),
+                reason: trim($this->reassignReason),
+            );
+
+            $this->reassignApproverId = null;
+            $this->reassignReason = '';
+            $this->successMessage = 'Approver pengajuan berhasil diganti.';
+            unset($this->pendingRequests);
+        } catch (InvalidArgumentException|UnexpectedValueException $exception) {
+            $this->formError = $exception->getMessage();
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->formError = 'Penugasan approver gagal karena gangguan sistem. Coba lagi.';
+        }
     }
 
     public function submitAction(): void
@@ -163,8 +254,11 @@ final class ApprovalInbox extends Component
             }
 
             $this->closeAction();
-        } catch (\Throwable $exception) {
+        } catch (InvalidArgumentException|UnexpectedValueException $exception) {
             $this->formError = $exception->getMessage();
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->formError = 'Keputusan gagal diproses karena gangguan sistem. Coba lagi.';
         }
     }
 

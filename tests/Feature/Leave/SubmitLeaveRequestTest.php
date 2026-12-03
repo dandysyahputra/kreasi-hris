@@ -325,6 +325,107 @@ class SubmitLeaveRequestTest extends TestCase
         $this->assertSame('11:45', substr((string) $request->getAttribute('arrival_time'), 0, 5));
     }
 
+    public function test_preview_rejects_a_leave_type_with_an_incomplete_quota_configuration(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = $this->createLeaveType([
+            'quota_limit' => 5,
+            'quota_period' => null,
+        ]);
+
+        $preview = $this->app->make(LeaveRequestContract::class)->preview(
+            $this->submitData($employee, $leaveType),
+        );
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Konfigurasi kuota jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_preview_rejects_a_quota_period_without_a_quota_limit(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = $this->createLeaveType([
+            'quota_limit' => null,
+            'quota_period' => QuotaPeriod::Month,
+        ]);
+
+        $preview = $this->app->make(LeaveRequestContract::class)->preview(
+            $this->submitData($employee, $leaveType),
+        );
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Konfigurasi kuota jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+    }
+
+    public function test_preview_rejects_a_required_arrival_time_policy_without_a_valid_limit(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = $this->createLeaveType([
+            'requires_arrival_time' => true,
+            'latest_arrival_time' => null,
+        ]);
+
+        $preview = $this->app->make(LeaveRequestContract::class)->preview(
+            $this->submitData($employee, $leaveType),
+        );
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Konfigurasi jam tiba jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_preview_rejects_a_latest_arrival_time_after_noon(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = $this->createLeaveType([
+            'requires_arrival_time' => true,
+            'latest_arrival_time' => '12:01:00',
+        ]);
+
+        $preview = $this->app->make(LeaveRequestContract::class)->preview(
+            $this->submitData($employee, $leaveType),
+        );
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Konfigurasi jam tiba jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+    }
+
+    public function test_r6_late_arrival_must_use_one_date(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = LeaveType::factory()->lateArrival()->create();
+
+        $preview = $this->app->make(LeaveRequestContract::class)->preview(
+            $this->submitData($employee, $leaveType, '2026-12-04', '2026-12-05', '11:45'),
+        );
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Izin berbasis kejadian harus diajukan untuk satu tanggal.', $preview->errors['endDate']);
+    }
+
+    public function test_r6_late_arrival_allows_only_one_occurrence_per_day(): void
+    {
+        $employee = Employee::factory()->create();
+        $leaveType = LeaveType::factory()->lateArrival()->create();
+
+        LeaveRequest::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'start_date' => '2026-12-04',
+            'end_date' => '2026-12-04',
+            'days' => 1,
+            'status' => RequestStatus::Approved,
+        ]);
+
+        $preview = $this->app->make(LeaveRequestContract::class)->preview(
+            $this->submitData($employee, $leaveType, '2026-12-04', '2026-12-04', '11:45'),
+        );
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame('Jenis ini hanya boleh satu kejadian per hari.', $preview->errors['startDate']);
+    }
+
     public function test_r6_fourth_late_arrival_request_in_same_month_is_rejected(): void
     {
         $employee = Employee::factory()->create();

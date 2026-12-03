@@ -18,6 +18,11 @@ class EmployeeForm
             ->components([
                 Select::make('user_id')
                     ->label('Akun Pengguna')
+                    ->default(function (): ?int {
+                        $userId = filter_var(request()->query('user_id'), FILTER_VALIDATE_INT);
+
+                        return is_int($userId) && $userId > 0 ? $userId : null;
+                    })
                     ->relationship(
                         'user',
                         'name',

@@ -7,8 +7,11 @@ namespace App\Livewire;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 use Modules\Employee\Contracts\EmployeeContract;
+use Modules\Leave\Actions\RecordAuditLog;
 
 final class Account extends Component
 {
@@ -45,18 +48,36 @@ final class Account extends Component
         $this->approverName = $approver === null ? 'Belum ditentukan' : $approver->name;
     }
 
-    public function changePassword(): void
+    public function changePassword(RecordAuditLog $auditLog): void
     {
         $this->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+            'password' => ['required', 'string', Password::defaults(), 'confirmed', 'different:current_password'],
         ]);
 
         $user = Auth::user();
 
         abort_if(! $user instanceof User, 403);
 
-        $user->forceFill(['password' => $this->password])->save();
+        $user->forceFill([
+            'password' => $this->password,
+            'remember_token' => null,
+        ])->save();
+
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->getKey())
+                ->delete();
+        }
+
+        $auditLog->handle(
+            action: 'identity.password.changed',
+            auditable: $user,
+            before: ['password_changed' => false],
+            after: ['password_changed' => true],
+            actorUserId: (int) $user->getKey(),
+        );
+
         session()->regenerate();
 
         $this->reset(['current_password', 'password', 'password_confirmation']);

@@ -258,6 +258,56 @@ test('approval rechecks balance inside the transaction', function (): void {
         ->and(LeaveRequestDecision::query()->count())->toBe(0);
 });
 
+test('approval rechecks overlap with another submitted or approved request', function (): void {
+    $fixture = approvalDecisionFixture(UserRole::Employee);
+
+    LeaveRequest::factory()->create([
+        'employee_id' => $fixture['requester']->id,
+        'leave_type_id' => $fixture['leaveType']->id,
+        'days' => 1,
+        'start_date' => '2026-12-02',
+        'end_date' => '2026-12-02',
+        'status' => RequestStatus::Submitted,
+    ]);
+
+    expect(fn (): mixed => app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
+        requestId: $fixture['request']->id,
+        actorUserId: $fixture['approverUser']->id,
+        actorRole: UserRole::Employee,
+    )))->toThrow(InvalidArgumentException::class, 'bertabrakan');
+
+    expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
+        ->and(LeaveRequestDecision::query()->count())->toBe(0)
+        ->and(LeaveBalanceEntry::query()
+            ->where('reference_id', $fixture['request']->id.':usage')
+            ->exists())->toBeFalse();
+});
+
+test('approval rejects an inactive leave type and inactive approver', function (): void {
+    $fixture = approvalDecisionFixture(UserRole::Employee);
+    $fixture['leaveType']->update(['is_active' => false]);
+
+    expect(fn (): mixed => app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
+        requestId: $fixture['request']->id,
+        actorUserId: $fixture['approverUser']->id,
+        actorRole: UserRole::Employee,
+    )))->toThrow(InvalidArgumentException::class, 'Jenis pengajuan tidak aktif');
+
+    expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted);
+
+    $fixture['leaveType']->update(['is_active' => true]);
+    $fixture['approver']->update(['is_active' => false]);
+
+    expect(fn (): mixed => app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
+        requestId: $fixture['request']->id,
+        actorUserId: $fixture['approverUser']->id,
+        actorRole: UserRole::Employee,
+    )))->toThrow(InvalidArgumentException::class, 'tidak memiliki izin');
+
+    expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
+        ->and(LeaveRequestDecision::query()->count())->toBe(0);
+});
+
 test('reject requires a reason and posts no ledger entries', function (): void {
     Event::fake([LeaveRequestRejected::class]);
 

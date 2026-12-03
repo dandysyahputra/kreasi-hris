@@ -32,6 +32,7 @@ class LeaveType extends Model
         'quota_limit',
         'quota_period',
         'is_active',
+        'requires_backup',
     ];
 
     /**
@@ -51,6 +52,7 @@ class LeaveType extends Model
             'min_tenure_months' => 'integer',
             'requires_arrival_time' => 'boolean',
             'quota_limit' => 'integer',
+            'requires_backup' => 'boolean',
         ];
     }
 

@@ -43,8 +43,15 @@ final class GetEmployeeDashboardSummary
                     cancelled: 0,
                 ),
                 recentRequests: [],
+                pendingApprovals: [],
+                pendingApprovalCount: 0,
             );
         }
+
+        $role = $this->employees->roleForUser((int) $userId);
+        $pendingApprovals = $role === null
+            ? []
+            : $this->leaveRequests->pendingDirectReports((int) $userId, $role);
 
         return new EmployeeDashboardSummary(
             employeeId: $employee->id,
@@ -53,6 +60,8 @@ final class GetEmployeeDashboardSummary
             lateArrivalQuota: $this->lateArrivalQuota($employee->id),
             counts: $this->leaveRequests->countsByStatusForEmployee($employee->id),
             recentRequests: $this->leaveRequests->recentForEmployee($employee->id),
+            pendingApprovals: array_slice($pendingApprovals, 0, 5),
+            pendingApprovalCount: count($pendingApprovals),
         );
     }
 

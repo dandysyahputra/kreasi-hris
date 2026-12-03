@@ -7,6 +7,7 @@ namespace App\Livewire;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
@@ -15,6 +16,7 @@ use Livewire\WithFileUploads;
 use Modules\Document\Contracts\DocumentStore;
 use Modules\Document\DTOs\DocumentReference;
 use Modules\Employee\Contracts\EmployeeContract;
+use Modules\Employee\DTOs\EmployeeData;
 use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\DTOs\LeaveRequestPreviewData;
@@ -23,6 +25,8 @@ use Modules\Leave\DTOs\SubmitLeaveRequestData;
 use Modules\Leave\Enums\AttachmentRequirement;
 use Modules\Leave\Enums\DayCountMode;
 use Modules\Leave\Enums\LeaveUnit;
+use Modules\Identity\Enums\UserRole;
+use App\Models\User;
 use Throwable;
 use UnexpectedValueException;
 
@@ -31,6 +35,8 @@ final class LeaveRequestForm extends Component
     use WithFileUploads;
 
     public ?int $employeeId = null;
+
+    public ?int $draftId = null;
 
     public string $employeeName = '';
 
@@ -44,13 +50,17 @@ final class LeaveRequestForm extends Component
 
     public string $reason = '';
 
+    public ?string $backupSelection = null;
+
+    public string $handoverNote = '';
+
     public ?UploadedFile $attachment = null;
 
     public ?string $formError = null;
 
     public ?string $successMessage = null;
 
-    public function mount(EmployeeContract $employees): void
+    public function mount(EmployeeContract $employees, ?int $draft = null): void
     {
         $userId = Auth::id();
 
@@ -62,6 +72,50 @@ final class LeaveRequestForm extends Component
 
         $this->employeeId = $employee->id;
         $this->employeeName = $employee->name;
+
+        $aiPrefill = session()->pull('ai_prefill');
+
+        if (is_array($aiPrefill)) {
+            if (isset($aiPrefill['leaveTypeId']) && is_numeric($aiPrefill['leaveTypeId'])) {
+                $this->leaveTypeId = (int) $aiPrefill['leaveTypeId'];
+            }
+
+            if (isset($aiPrefill['startDate']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $aiPrefill['startDate'])) {
+                $this->startDate = (string) $aiPrefill['startDate'];
+            }
+
+            if (isset($aiPrefill['endDate']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $aiPrefill['endDate'])) {
+                $this->endDate = (string) $aiPrefill['endDate'];
+            }
+
+            if (isset($aiPrefill['arrivalTime']) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $aiPrefill['arrivalTime'])) {
+                $this->arrivalTime = (string) $aiPrefill['arrivalTime'];
+            }
+
+            $this->successMessage = 'Saran dari teks telah diisi. Periksa data sebelum mengajukan.';
+        }
+
+        if ($draft !== null) {
+            $draftRequest = app(LeaveRequestContract::class)->findForActor(
+                $draft,
+                $userId,
+                $this->actorRole(),
+            );
+
+            if ($draftRequest === null || $draftRequest->status !== \Modules\Leave\Enums\RequestStatus::Draft) {
+                abort(404);
+            }
+
+            $this->draftId = $draftRequest->id;
+            $this->leaveTypeId = $draftRequest->leaveTypeId;
+            $this->startDate = $draftRequest->startDate->toDateString();
+            $this->endDate = $draftRequest->endDate->toDateString();
+            $this->reason = $draftRequest->reason;
+            $this->backupSelection = $draftRequest->backupIsApprover
+                ? 'approver'
+                : ($draftRequest->backupEmployeeId !== null ? (string) $draftRequest->backupEmployeeId : null);
+            $this->handoverNote = $draftRequest->handoverNote ?? '';
+        }
     }
 
     public function save(LeaveRequestContract $requests, DocumentStore $documents): void
@@ -70,7 +124,7 @@ final class LeaveRequestForm extends Component
         $this->successMessage = null;
         $this->resetErrorBag();
 
-        $this->validate($this->rules());
+        $this->validate($this->rules(), $this->messages());
 
         $leaveType = $this->selectedType();
 
@@ -117,14 +171,135 @@ final class LeaveRequestForm extends Component
             return;
         } catch (Throwable $exception) {
             $this->discardDocument($document, $documents);
+            report($exception);
+            $this->formError = 'Pengajuan gagal dikirim karena gangguan sistem. Coba lagi.';
 
-            throw $exception;
+            return;
         }
 
         $this->successMessage = 'Pengajuan #'.$request->id.' berhasil dikirim.';
-        $this->reset('leaveTypeId', 'startDate', 'endDate', 'arrivalTime', 'reason', 'attachment');
+        $this->reset('leaveTypeId', 'startDate', 'endDate', 'arrivalTime', 'reason', 'attachment', 'backupSelection', 'handoverNote');
         session()->flash('leave_request_success', $this->successMessage);
         $this->redirect(route('leave-requests.show', ['leaveRequest' => $request->id]));
+    }
+
+
+    public function saveDraft(LeaveRequestContract $requests, DocumentStore $documents): void
+    {
+        $this->formError = null;
+        $this->successMessage = null;
+        $this->resetErrorBag();
+
+        $this->validate([
+            'leaveTypeId' => ['nullable', 'integer'],
+            'startDate' => ['nullable', 'date_format:Y-m-d'],
+            'endDate' => ['nullable', 'date_format:Y-m-d'],
+            'arrivalTime' => ['nullable', 'date_format:H:i'],
+            'reason' => ['required', 'string', 'min:5', 'max:2000'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+        ]);
+
+        if ($this->leaveTypeId === null || $this->startDate === '' || $this->endDate === '') {
+            $this->formError = 'Jenis, tanggal mulai, dan tanggal selesai wajib diisi sebelum menyimpan draft.';
+
+            return;
+        }
+
+        $document = null;
+        $oldDocumentId = null;
+
+        try {
+            if ($this->attachment instanceof UploadedFile) {
+                $document = $documents->store(
+                    $this->attachment,
+                    (int) Auth::id(),
+                    'leave-attachments',
+                );
+            } elseif ($this->draftId !== null) {
+                $existing = $requests->findForActor(
+                    $this->draftId,
+                    (int) Auth::id(),
+                    $this->actorRole(),
+                );
+                $oldDocumentId = $existing?->attachmentDocumentId;
+            }
+
+            $request = $requests->saveDraft(
+                $this->submitData($document?->id ?? $oldDocumentId),
+                $this->draftId,
+            );
+
+            $this->draftId = $request->id;
+
+            if ($document !== null && $oldDocumentId !== null && $oldDocumentId !== $document->id) {
+                $oldDocument = $documents->find($oldDocumentId);
+
+                if ($oldDocument !== null) {
+                    $documents->delete($oldDocument);
+                }
+            }
+
+            $this->successMessage = 'Draft pengajuan berhasil disimpan.';
+        } catch (InvalidArgumentException|UnexpectedValueException $exception) {
+            if ($document !== null) {
+                $this->discardDocument($document, $documents);
+            }
+
+            $this->formError = $exception->getMessage();
+        } catch (Throwable $exception) {
+            if ($document !== null) {
+                $this->discardDocument($document, $documents);
+            }
+
+            report($exception);
+            $this->formError = 'Draft gagal disimpan karena gangguan sistem. Coba lagi.';
+        }
+    }
+
+    public function submitDraft(LeaveRequestContract $requests): void
+    {
+        $this->formError = null;
+        $this->successMessage = null;
+
+        if ($this->draftId === null) {
+            $this->formError = 'Simpan draft terlebih dahulu.';
+
+            return;
+        }
+
+        try {
+            $request = $requests->submitDraft($this->draftId, (int) Auth::id());
+            $this->draftId = null;
+            $this->successMessage = 'Pengajuan #'.$request->id.' berhasil dikirim.';
+            session()->flash('leave_request_success', $this->successMessage);
+            $this->redirect(route('leave-requests.show', ['leaveRequest' => $request->id]));
+        } catch (InvalidArgumentException|UnexpectedValueException $exception) {
+            $this->formError = $exception->getMessage();
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->formError = 'Pengajuan dari draft gagal dikirim karena gangguan sistem. Coba lagi.';
+        }
+    }
+
+    public function deleteDraft(LeaveRequestContract $requests): void
+    {
+        $this->formError = null;
+
+        if ($this->draftId === null) {
+            return;
+        }
+
+        try {
+            $requests->deleteDraft($this->draftId, (int) Auth::id());
+            $this->draftId = null;
+            $this->successMessage = 'Draft berhasil dihapus.';
+            $this->reset('leaveTypeId', 'startDate', 'endDate', 'arrivalTime', 'reason', 'attachment', 'backupSelection', 'handoverNote');
+        } catch (InvalidArgumentException|UnexpectedValueException $exception) {
+            $this->formError = $exception->getMessage();
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->formError = 'Draft gagal dihapus karena gangguan sistem. Coba lagi.';
+        }
     }
 
     private function discardDocument(?DocumentReference $document, DocumentStore $documents): void
@@ -160,6 +335,19 @@ final class LeaveRequestForm extends Component
         }
 
         return null;
+    }
+
+    /**
+     * @return list<EmployeeData>
+     */
+    #[Computed]
+    public function eligibleBackups(): array
+    {
+        if ($this->employeeId === null || $this->selectedType()?->requiresBackup !== true) {
+            return [];
+        }
+
+        return app(EmployeeContract::class)->eligibleBackupsFor($this->employeeId);
     }
 
     #[Computed]
@@ -227,6 +415,17 @@ final class LeaveRequestForm extends Component
         return view('livewire.leave-request-form');
     }
 
+    public function updatedLeaveTypeId(): void
+    {
+        unset($this->selectedType, $this->eligibleBackups);
+
+        if ($this->selectedType()?->requiresBackup !== true) {
+            $this->reset('backupSelection', 'handoverNote');
+        }
+
+        $this->resetErrorBag();
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -238,7 +437,7 @@ final class LeaveRequestForm extends Component
             $activeTypeIds[] = $leaveType->id;
         }
 
-        return [
+        $rules = [
             'leaveTypeId' => ['required', 'integer', Rule::in($activeTypeIds)],
             'startDate' => ['required', 'date_format:Y-m-d'],
             'endDate' => ['required', 'date_format:Y-m-d'],
@@ -246,10 +445,39 @@ final class LeaveRequestForm extends Component
             'reason' => ['required', 'string', 'min:5', 'max:2000'],
             'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
         ];
+
+        if ($this->selectedType()?->requiresBackup === true) {
+            $backupOptions = $this->eligibleBackups() === []
+                ? ['approver']
+                : array_map(static fn (EmployeeData $employee): string => (string) $employee->id, $this->eligibleBackups());
+
+            $rules['backupSelection'] = ['required', 'string', Rule::in($backupOptions)];
+            $rules['handoverNote'] = ['nullable', 'string', 'max:500'];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'backupSelection.required' => 'Pilih pengganti atau pilih Dikover atasan langsung.',
+            'backupSelection.in' => 'Pilihan pengganti tidak tersedia. Silakan pilih ulang.',
+            'handoverNote.max' => 'Catatan serah terima maksimal 500 karakter.',
+        ];
     }
 
     private function submitData(?int $attachmentDocumentId): SubmitLeaveRequestData
     {
+        $requiresBackup = $this->selectedType()?->requiresBackup === true;
+        $backupIsApprover = $requiresBackup && $this->backupSelection === 'approver';
+        $backupEmployeeId = $requiresBackup && $this->backupSelection !== null && ctype_digit($this->backupSelection)
+            ? (int) $this->backupSelection
+            : null;
+
         return new SubmitLeaveRequestData(
             employeeId: (int) $this->employeeId,
             leaveTypeId: (int) $this->leaveTypeId,
@@ -259,6 +487,9 @@ final class LeaveRequestForm extends Component
             attachmentDocumentId: $attachmentDocumentId,
             actorUserId: (int) Auth::id(),
             arrivalTime: $this->arrivalTime === '' ? null : $this->arrivalTime,
+            backupEmployeeId: $backupEmployeeId,
+            backupIsApprover: $backupIsApprover,
+            handoverNote: $requiresBackup && trim($this->handoverNote) !== '' ? trim($this->handoverNote) : null,
         );
     }
 
@@ -271,7 +502,29 @@ final class LeaveRequestForm extends Component
                 continue;
             }
 
-            $this->addError($field, $message);
+            $errorField = in_array($field, ['backupEmployeeId', 'backupIsApprover'], true)
+                ? 'backupSelection'
+                : $field;
+            $this->addError($errorField, $message);
         }
+    }
+
+    private function actorRole(): UserRole
+    {
+        $user = Auth::user();
+
+        if (! $user instanceof User) {
+            return UserRole::Employee;
+        }
+
+        $role = $user->getAttribute('role');
+
+        if ($role instanceof UserRole) {
+            return $role;
+        }
+
+        return is_string($role)
+            ? UserRole::tryFrom($role) ?? UserRole::Employee
+            : UserRole::Employee;
     }
 }

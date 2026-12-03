@@ -14,6 +14,7 @@ use Modules\Leave\DTOs\LeaveBalanceEntryData;
 use Modules\Leave\DTOs\LeaveRequestData;
 use Modules\Leave\DTOs\LeaveRequestDecisionData;
 use Modules\Leave\DTOs\LeaveRequestEventData;
+use Modules\Leave\Enums\BackupStatus;
 use Modules\Leave\Enums\DecisionAction;
 use Modules\Leave\Enums\LeaveBalanceEntryType;
 use Modules\Leave\Enums\RequestStatus;
@@ -57,6 +58,11 @@ final class ApplyLeaveRequestDecision
 
             if (! $this->statusMachine->canTransition($from, $to)) {
                 throw new InvalidArgumentException('Transisi status tidak diizinkan.');
+            }
+
+            if ($command->decision === DecisionAction::Approved) {
+                $this->validateBackupAtApproval($request);
+                $this->validateApprovalTarget($request);
             }
 
             $decisionModel = $this->decisions->create([
@@ -205,5 +211,43 @@ final class ApplyLeaveRequestDecision
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function validateApprovalTarget(LeaveRequestData $request): void
+    {
+        $leaveType = $this->leaveTypes->findById($request->leaveTypeId);
+
+        if ($leaveType === null || ! $leaveType->isActive) {
+            throw new InvalidArgumentException('Jenis pengajuan tidak aktif.');
+        }
+
+        if ($this->requests->hasOverlapExcluding($request->employeeId, $request->startDate, $request->endDate, $request->id)) {
+            throw new InvalidArgumentException('Pengajuan bertabrakan dengan pengajuan lain.');
+        }
+    }
+
+    /**
+     * Re-validate B4 at approval time. Block when backup declined or unavailable.
+     */
+    private function validateBackupAtApproval(LeaveRequestData $request): void
+    {
+        if ($request->backupStatus === BackupStatus::Declined->value) {
+            throw new InvalidArgumentException('Pengganti menolak. Minta pemohon memilih pengganti lain.');
+        }
+
+        if ($request->backupEmployeeId === null) {
+            return;
+        }
+
+        $start = $request->startDate;
+        $end = $request->endDate;
+
+        if ($this->requests->hasOverlap($request->backupEmployeeId, $start, $end)) {
+            throw new InvalidArgumentException('Pengganti tidak tersedia pada tanggal pengajuan karena memiliki cuti yang tumpang tindih.');
+        }
+
+        if ($this->requests->isBackupCommittedForOverlap($request->backupEmployeeId, $start, $end, $request->id)) {
+            throw new InvalidArgumentException('Pengganti sudah ditugaskan untuk pengajuan lain pada tanggal yang sama.');
+        }
     }
 }

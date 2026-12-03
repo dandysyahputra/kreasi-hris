@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Identity;
 
+use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +16,10 @@ use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
+use Modules\Leave\Enums\LeaveBalanceEntryType;
+use Modules\Leave\Models\LeaveBalanceEntry;
+use Modules\Leave\Models\LeaveRequest;
+use Modules\Leave\Models\LeaveType;
 use Tests\TestCase;
 
 class UserResourceTest extends TestCase
@@ -46,7 +52,7 @@ class UserResourceTest extends TestCase
 
         $this->actingAs($admin);
 
-        Livewire::test(CreateUser::class)
+        $component = Livewire::test(CreateUser::class)
             ->fillForm([
                 'name' => 'Sinta HR',
                 'email' => 'sinta@kreasi.test',
@@ -63,6 +69,8 @@ class UserResourceTest extends TestCase
         ]);
 
         $created = User::query()->where('email', 'sinta@kreasi.test')->firstOrFail();
+        $component->assertRedirect(EmployeeResource::getUrl('create', ['user_id' => $created->id]));
+        $this->assertDatabaseMissing('employees', ['user_id' => $created->id]);
         $this->assertTrue(Hash::check('Password123!', $created->password));
         $this->assertNotNull($created->email_verified_at);
     }
@@ -108,6 +116,30 @@ class UserResourceTest extends TestCase
         ]);
     }
 
+    public function test_super_admin_password_reset_revokes_remember_token(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $target = User::factory()->create([
+            'role' => UserRole::Employee,
+            'remember_token' => 'existing-token',
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(EditUser::class, ['record' => $target->getRouteKey()])
+            ->fillForm([
+                'name' => $target->name,
+                'email' => $target->email,
+                'role' => UserRole::Employee->value,
+                'password' => 'Reset-password-123!',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(Hash::check('Reset-password-123!', (string) $target->fresh()->password));
+        $this->assertNull($target->fresh()->getRawOriginal('remember_token'));
+    }
+
     public function test_admin_cannot_delete_self(): void
     {
         $admin = User::factory()->admin()->create();
@@ -140,6 +172,16 @@ class UserResourceTest extends TestCase
             ->callAction('delete');
 
         $this->assertDatabaseMissing('users', ['id' => $target->id]);
+    }
+
+    public function test_super_admin_can_check_delete_permission_without_lazy_loading_employee(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $target = User::factory()->create();
+        Employee::factory()->for($target)->create();
+        $target->preventsLazyLoading = true;
+
+        $this->assertTrue(Gate::forUser($superAdmin)->allows('delete', $target));
     }
 
     public function test_super_admin_cannot_delete_self(): void
@@ -219,7 +261,7 @@ class UserResourceTest extends TestCase
 
         $this->actingAs($superAdmin);
 
-        Livewire::test(CreateUser::class)
+        $component = Livewire::test(CreateUser::class)
             ->fillForm([
                 'name' => 'Admin Baru',
                 'email' => 'adminbaru@kreasi.test',
@@ -228,6 +270,8 @@ class UserResourceTest extends TestCase
             ])
             ->call('create')
             ->assertHasNoFormErrors();
+
+        $component->assertRedirect(UserResource::getUrl('index'));
 
         $created = User::query()->where('email', 'adminbaru@kreasi.test')->firstOrFail();
         $this->assertSame(UserRole::Admin, $created->role);
@@ -278,5 +322,26 @@ class UserResourceTest extends TestCase
 
         $this->assertFalse(Gate::forUser($superAdmin)->allows('delete', $employee));
         $this->assertFalse(Gate::forUser($superAdmin)->allows('deleteAny', Employee::class));
+    }
+
+    public function test_super_admin_cannot_delete_users_with_leave_request_or_balance_history(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $requestEmployee = Employee::factory()->create();
+        $ledgerEmployee = Employee::factory()->create();
+        $noHistoryEmployee = Employee::factory()->create();
+
+        LeaveRequest::factory()->create([
+            'employee_id' => $requestEmployee->id,
+        ]);
+        LeaveBalanceEntry::factory()->create([
+            'employee_id' => $ledgerEmployee->id,
+            'leave_type_id' => LeaveType::factory()->create()->id,
+            'entry_type' => LeaveBalanceEntryType::Accrual,
+        ]);
+
+        $this->assertFalse(Gate::forUser($superAdmin)->allows('delete', $requestEmployee->user));
+        $this->assertFalse(Gate::forUser($superAdmin)->allows('delete', $ledgerEmployee->user));
+        $this->assertTrue(Gate::forUser($superAdmin)->allows('delete', $noHistoryEmployee->user));
     }
 }

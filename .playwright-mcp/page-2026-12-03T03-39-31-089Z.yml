@@ -1,0 +1,186 @@
+- generic [active] [ref=f19e1]:
+  - link "Langsung ke konten" [ref=f19e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Bilah atas" [ref=f19e4]:
+    - link "HRIS Kreasi" [ref=f19e6] [cursor=pointer]:
+      - /url: http://127.0.0.1:8000/admin
+    - generic [ref=f19e8]:
+      - generic [ref=f19e10]:
+        - generic [ref=f19e11]:
+          - generic [ref=f19e12]: Pencarian global
+          - searchbox "Pencarian global" [ref=f19e18]
+        - paragraph [ref=f19e19]: Tekan panah Bawah untuk menelusuri hasil. Gunakan panah Atas dan Bawah untuk berpindah antarhasil, dan Tab untuk menuju tindakan pada hasil. Tekan Escape untuk menutup hasil.
+        - status [ref=f19e20]
+      - generic [ref=f19e21]:
+        - button "Buka notifikasi" [disabled]
+      - button "Menu pengguna" [ref=f19e24] [cursor=pointer]:
+        - img "Avatar Super Admin" [ref=f19e25]
+  - generic [ref=f19e26]:
+    - generic [ref=f19e28]:
+      - navigation "Navigasi sidebar" [ref=f19e29]:
+        - list [ref=f19e30]:
+          - listitem [ref=f19e31]:
+            - list [ref=f19e32]:
+              - listitem [ref=f19e33]:
+                - link "Dasbor" [ref=f19e34] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin
+          - listitem [ref=f19e38]:
+            - generic [ref=f19e39] [cursor=pointer]:
+              - generic [ref=f19e40]: Karyawan
+              - button "Karyawan" [expanded] [ref=f19e41]
+            - list [ref=f19e44]:
+              - listitem [ref=f19e45]:
+                - link "Karyawan" [ref=f19e46] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/employees
+          - listitem [ref=f19e50]:
+            - generic [ref=f19e51] [cursor=pointer]:
+              - generic [ref=f19e52]: Cuti & Izin
+              - button "Cuti & Izin" [expanded] [ref=f19e53]
+            - list [ref=f19e56]:
+              - listitem [ref=f19e57]:
+                - link "Jenis Pengajuan" [ref=f19e58] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-types
+              - listitem [ref=f19e62]:
+                - link "Hari Libur" [ref=f19e63] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/holidays
+              - listitem [ref=f19e67]:
+                - link "Aturan Hak Cuti" [ref=f19e68] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-entitlement-rules
+              - listitem [ref=f19e72]:
+                - link "Pengajuan Cuti & Izin" [ref=f19e73] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-requests
+              - listitem [ref=f19e77]:
+                - link "Koreksi Saldo Cuti" [ref=f19e78] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/correct-leave-balance
+              - listitem [ref=f19e82]:
+                - link "Riwayat Saldo Cuti" [ref=f19e83] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-balance-entries
+          - listitem [ref=f19e87]:
+            - generic [ref=f19e88] [cursor=pointer]:
+              - generic [ref=f19e89]: Identitas
+              - button "Identitas" [expanded] [ref=f19e90]
+            - list [ref=f19e93]:
+              - listitem [ref=f19e94]:
+                - link "Akun Pengguna" [ref=f19e95] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/users
+          - listitem [ref=f19e99]:
+            - generic [ref=f19e100] [cursor=pointer]:
+              - generic [ref=f19e101]: Sistem
+              - button "Sistem" [expanded] [ref=f19e102]
+            - list [ref=f19e105]:
+              - listitem [ref=f19e106]:
+                - link "Audit Log" [ref=f19e107] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/audit-logs
+      - button "Keluar dari HRIS" [ref=f19e113] [cursor=pointer]:
+        - generic [ref=f19e116]: Keluar
+    - main [ref=f19e118]:
+      - generic [ref=f19e120]:
+        - generic [ref=f19e121]:
+          - generic [ref=f19e122]:
+            - navigation "Breadcrumb" [ref=f19e123]:
+              - list [ref=f19e124]:
+                - listitem [ref=f19e125]:
+                  - link "Akun Pengguna" [ref=f19e126] [cursor=pointer]:
+                    - /url: http://127.0.0.1:8000/admin/users
+                - listitem [ref=f19e127]:
+                  - generic [ref=f19e130]: Daftar
+            - heading "Akun Pengguna" [level=1] [ref=f19e131]
+          - link "Buat Akun Pengguna" [ref=f19e134] [cursor=pointer]:
+            - /url: http://127.0.0.1:8000/admin/users/create
+        - generic [ref=f19e142]:
+          - generic [ref=f19e145]:
+            - generic [ref=f19e146]:
+              - generic [ref=f19e147]: Cari
+              - searchbox "Cari" [ref=f19e153]
+            - button "Filter" [ref=f19e156] [cursor=pointer]:
+              - generic [ref=f19e159]: "0"
+            - button "Pilih kolom" [ref=f19e163] [cursor=pointer]
+          - generic [ref=f19e166]:
+            - status [ref=f19e167]: 4 hasil
+            - status [ref=f19e168]: Memuat...
+            - table "Akun Pengguna" [ref=f19e169]:
+              - rowgroup [ref=f19e170]:
+                - row [ref=f19e171]:
+                  - columnheader "Buat/batalkan pilihan semua item untuk tindakan massal." [ref=f19e172]:
+                    - checkbox "Buat/batalkan pilihan semua item untuk tindakan massal." [ref=f19e173]
+                  - columnheader "Nama" [ref=f19e174]:
+                    - button "Nama" [ref=f19e175] [cursor=pointer]
+                  - columnheader "Email" [ref=f19e178]:
+                    - button "Email" [ref=f19e179] [cursor=pointer]
+                  - columnheader "Peran" [ref=f19e182]:
+                    - button "Peran" [ref=f19e183] [cursor=pointer]
+                  - columnheader "Aksi" [ref=f19e186]
+              - rowgroup [ref=f19e187]:
+                - row [ref=f19e188]:
+                  - cell [ref=f19e189]:
+                    - checkbox "Buat/batalkan pilihan item 4 untuk tindakan massal." [ref=f19e190]
+                  - cell [ref=f19e191]:
+                    - link "admin" [ref=f19e192] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/4/edit
+                  - cell [ref=f19e194]:
+                    - link "admin@kreasi.co.id" [ref=f19e195] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/4/edit
+                  - cell [ref=f19e197]:
+                    - link "Admin" [ref=f19e198] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/4/edit
+                  - cell [ref=f19e201]:
+                    - generic [ref=f19e202]:
+                      - link "Ubah" [ref=f19e203] [cursor=pointer]:
+                        - /url: http://127.0.0.1:8000/admin/users/4/edit
+                      - button "Hapus" [ref=f19e208] [cursor=pointer]
+                - row [ref=f19e212]:
+                  - cell [ref=f19e213]:
+                    - checkbox "Buat/batalkan pilihan item 3 untuk tindakan massal." [ref=f19e214]
+                  - cell [ref=f19e215]:
+                    - link "Dandy Syahputra" [ref=f19e216] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/3/edit
+                  - cell [ref=f19e218]:
+                    - link "dandy@kreasi.co.id" [ref=f19e219] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/3/edit
+                  - cell [ref=f19e221]:
+                    - link "Karyawan" [ref=f19e222] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/3/edit
+                  - cell [ref=f19e225]:
+                    - link "Ubah" [ref=f19e227] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/3/edit
+                - row [ref=f19e232]:
+                  - cell [ref=f19e233]:
+                    - checkbox "Buat/batalkan pilihan item 2 untuk tindakan massal." [ref=f19e234]
+                  - cell [ref=f19e235]:
+                    - link "Milda Sari" [ref=f19e236] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/2/edit
+                  - cell [ref=f19e238]:
+                    - link "milda@kreasi.co.id" [ref=f19e239] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/2/edit
+                  - cell [ref=f19e241]:
+                    - link "Admin" [ref=f19e242] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/2/edit
+                  - cell [ref=f19e245]:
+                    - link "Ubah" [ref=f19e247] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/2/edit
+                - row [ref=f19e252]:
+                  - cell [ref=f19e253]:
+                    - checkbox "Buat/batalkan pilihan item 1 untuk tindakan massal." [ref=f19e254]
+                  - cell [ref=f19e255]:
+                    - link "Super Admin" [ref=f19e256] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/1/edit
+                  - cell [ref=f19e258]:
+                    - link "superadmin@kreasi.test" [ref=f19e259] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/1/edit
+                  - cell [ref=f19e261]:
+                    - link "Super Admin" [ref=f19e262] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/1/edit
+                  - cell [ref=f19e265]:
+                    - link "Ubah" [ref=f19e267] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/users/1/edit
+          - navigation "Navigasi halaman" [ref=f19e272]:
+            - generic [ref=f19e273]: Menampilkan 1 sampai 4 dari 4 hasil
+            - generic [ref=f19e276]:
+              - generic [ref=f19e277]: per halaman
+              - combobox "per halaman" [ref=f19e280]:
+                - option "5"
+                - option "10" [selected]
+                - option "25"
+                - option "50"
+  - generic:
+    - status

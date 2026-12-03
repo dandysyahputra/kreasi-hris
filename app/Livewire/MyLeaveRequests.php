@@ -13,6 +13,7 @@ use Livewire\WithPagination;
 use Modules\Employee\Contracts\EmployeeContract;
 use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Contracts\LeaveRequestContract;
+use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\DTOs\CancelLeaveRequestData;
 use Modules\Leave\DTOs\LeaveRequestData;
 use Modules\Leave\Enums\RequestStatus;
@@ -29,6 +30,10 @@ final class MyLeaveRequests extends Component
     public string $statusFilter = '';
 
     public string $yearFilter = '';
+
+    public string $searchFilter = '';
+
+    public string $leaveTypeFilter = '';
 
     public ?string $formError = null;
 
@@ -58,6 +63,16 @@ final class MyLeaveRequests extends Component
         $this->resetPage();
     }
 
+    public function updatedSearchFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedLeaveTypeFilter(): void
+    {
+        $this->resetPage();
+    }
+
     /**
      * @return LengthAwarePaginator<array<string, mixed>>
      */
@@ -70,18 +85,32 @@ final class MyLeaveRequests extends Component
 
         $perPage = 10;
         $page = $this->getPage();
+        $leaveTypeId = ctype_digit($this->leaveTypeFilter)
+            ? (int) $this->leaveTypeFilter
+            : null;
 
-        $rows = collect(app(LeaveRequestContract::class)->forEmployee($this->employeeId))
-            ->filter(fn (LeaveRequestData $data): bool => $this->matchesFilters($data))
-            ->map(fn (LeaveRequestData $data): array => $this->toRequestRow($data))
-            ->values();
+        $pageData = app(LeaveRequestContract::class)->pageForEmployee(
+            employeeId: $this->employeeId,
+            page: $page,
+            perPage: $perPage,
+            status: $this->statusFilter !== '' ? $this->statusFilter : null,
+            year: $this->yearFilter !== '' ? (int) $this->yearFilter : null,
+            leaveTypeId: $leaveTypeId,
+            search: $this->searchFilter !== '' ? $this->searchFilter : null,
+        );
 
-        $items = $rows
-            ->slice(($page - 1) * $perPage, $perPage)
-            ->values()
-            ->all();
+        $items = array_map(
+            fn (LeaveRequestData $data): array => $this->toRequestRow($data),
+            $pageData->items,
+        );
 
-        return (new LengthAwarePaginator($items, $rows->count(), $perPage, $page))->withQueryString();
+        return (new LengthAwarePaginator(
+            $items,
+            $pageData->total,
+            $pageData->perPage,
+            $pageData->currentPage,
+            ['path' => request()->url()],
+        ))->withQueryString();
     }
 
     /**
@@ -112,6 +141,10 @@ final class MyLeaveRequests extends Component
         $years = [];
 
         foreach (app(LeaveRequestContract::class)->forEmployee($this->employeeId) as $data) {
+            if ($data->submittedAt === null) {
+                continue;
+            }
+
             $year = (string) $data->submittedAt->year;
             $years[$year] = $year;
         }
@@ -120,6 +153,21 @@ final class MyLeaveRequests extends Component
         rsort($options);
 
         return $options;
+    }
+
+    /**
+     * @return list<array{id: int, name: string}>
+     */
+    #[Computed]
+    public function leaveTypeOptions(): array
+    {
+        return array_map(
+            static fn ($leaveType): array => [
+                'id' => $leaveType->id,
+                'name' => $leaveType->name,
+            ],
+            app(LeaveTypeContract::class)->activeTypes(),
+        );
     }
 
     public function cancel(int $requestId): void
@@ -153,28 +201,14 @@ final class MyLeaveRequests extends Component
             unset($this->requests);
             $this->successMessage = 'Pengajuan #'.$requestId.' berhasil dibatalkan.';
         } catch (Throwable $exception) {
-            $this->formError = $exception->getMessage();
+            report($exception);
+            $this->formError = 'Pengajuan gagal dibatalkan karena gangguan sistem. Coba lagi.';
         }
     }
 
     public function render()
     {
         return view('livewire.my-leave-requests');
-    }
-
-    private function matchesFilters(LeaveRequestData $data): bool
-    {
-        if ($this->statusFilter !== '' && $data->status->value !== $this->statusFilter) {
-            return false;
-        }
-
-        if ($this->yearFilter === '') {
-            return true;
-        }
-
-        $year = (string) $data->submittedAt->year;
-
-        return $year === $this->yearFilter;
     }
 
     /**
@@ -196,6 +230,7 @@ final class MyLeaveRequests extends Component
             'statusValue' => $data->status->value,
             'submittedAt' => $data->submittedAt?->format('d M Y H:i') ?? '',
             'canCancel' => $data->status === RequestStatus::Submitted,
+            'isDraft' => $data->status === RequestStatus::Draft,
         ];
     }
 

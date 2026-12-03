@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Leave;
 
 use App\Filament\Resources\LeaveRequests\Pages\ListLeaveRequests;
+use App\Filament\Resources\LeaveRequests\Pages\ViewLeaveRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Employee\Models\Employee;
+use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveRequest;
+use Modules\Leave\Models\LeaveType;
 use Tests\TestCase;
 
 class LeaveRequestResourceTest extends TestCase
@@ -19,13 +22,42 @@ class LeaveRequestResourceTest extends TestCase
     public function test_admin_can_list_leave_requests(): void
     {
         $admin = User::factory()->admin()->create();
-        $employee = Employee::factory()->create(['user_id' => $admin->id]);
-        $request = LeaveRequest::factory()->create(['employee_id' => $employee->id]);
+        $requester = User::factory()->create(['name' => 'Dandy Syahputra']);
+        $employee = Employee::factory()->create(['user_id' => $requester->id]);
+        $leaveType = LeaveType::factory()->create(['name' => 'Cuti Tahunan']);
+        $request = LeaveRequest::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+        ]);
 
         $this->actingAs($admin);
 
         Livewire::test(ListLeaveRequests::class)
-            ->assertCanSeeTableRecords([$request]);
+            ->assertCanSeeTableRecords([$request])
+            ->assertSee('Dandy Syahputra')
+            ->assertSee('Cuti Tahunan');
+    }
+
+    public function test_leave_request_detail_renders_attachment_and_decision_history_without_raw_html(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $requester = User::factory()->create(['name' => 'Dandy Syahputra']);
+        $employee = Employee::factory()->create(['user_id' => $requester->id]);
+        $leaveType = LeaveType::factory()->create(['name' => 'Cuti Tahunan']);
+        $request = LeaveRequest::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Approved,
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ViewLeaveRequest::class, ['record' => $request->getRouteKey()])
+            ->assertSee('Dandy Syahputra')
+            ->assertSee('Cuti Tahunan')
+            ->assertSee('Tidak ada lampiran')
+            ->assertDontSee('<span class=', false)
+            ->assertDontSee('<table class=', false);
     }
 
     public function test_employee_cannot_access_leave_request_resource(): void
@@ -35,5 +67,28 @@ class LeaveRequestResourceTest extends TestCase
         $this->actingAs($user);
 
         $this->get('/admin/leave-requests')->assertForbidden();
+    }
+
+    public function test_admin_can_open_approved_request_cancellation_from_detail(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $approver = Employee::factory()->create(['is_active' => true]);
+        $requester = Employee::factory()->create([
+            'is_active' => true,
+            'approver_id' => $approver->id,
+        ]);
+        $type = LeaveType::factory()->create(['deducts_balance' => false]);
+        $request = LeaveRequest::factory()->create([
+            'employee_id' => $requester->id,
+            'leave_type_id' => $type->id,
+            'status' => RequestStatus::Approved,
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ViewLeaveRequest::class, ['record' => $request->getRouteKey()])
+            ->assertActionExists('cancel')
+            ->callAction('cancel', [], ['recordKey' => (string) $request->getKey()])
+            ->assertHasActionErrors(['reason', 'confirmation_note']);
     }
 }

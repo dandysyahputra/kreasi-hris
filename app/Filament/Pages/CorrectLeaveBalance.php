@@ -6,22 +6,27 @@ namespace App\Filament\Pages;
 
 use App\Models\User;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
 use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Contracts\LeaveBalanceContract;
 use Modules\Leave\Models\LeaveType;
 use UnitEnum;
+use RuntimeException;
 
 /**
  * @property Schema $form
@@ -78,6 +83,7 @@ class CorrectLeaveBalance extends Page implements HasForms
                         ])
                         ->sort()
                         ->all())
+                    ->live()
                     ->searchable()
                     ->required(),
                 Select::make('leave_type_id')
@@ -87,14 +93,22 @@ class CorrectLeaveBalance extends Page implements HasForms
                         ->orderBy('name')
                         ->pluck('name', 'id')
                         ->all())
+                    ->live()
                     ->searchable()
                     ->required(),
+                TextEntry::make('balance_before')
+                    ->label('Saldo saat ini')
+                    ->state(fn (Get $get): string => self::currentBalancePreview($get)),
                 TextInput::make('amount_days')
                     ->label('Jumlah Hari')
                     ->numeric()
                     ->required()
                     ->rules(['numeric', 'not_in:0'])
-                    ->helperText('Gunakan angka negatif untuk mengurangi saldo.'),
+                    ->live(debounce: 250)
+                    ->helperText('Saldo setelah koreksi diperbarui saat jumlah hari diubah. Gunakan angka negatif untuk mengurangi saldo.'),
+                TextEntry::make('balance_after')
+                    ->label('Saldo setelah koreksi')
+                    ->state(fn (Get $get): string => self::balanceAfterPreview($get)),
                 Textarea::make('reason')
                     ->label('Alasan Koreksi')
                     ->required()
@@ -103,7 +117,7 @@ class CorrectLeaveBalance extends Page implements HasForms
                     ->label('Didiskusikan Dengan')
                     ->required()
                     ->maxLength(255)
-                    ->helperText('Nama atasan atau HR yang dikonsultasikan sebelum koreksi.'),
+                    ->helperText('Catat nama pihak yang diajak berdiskusi (atasan atau HR).'),
             ]);
     }
 
@@ -122,15 +136,24 @@ class CorrectLeaveBalance extends Page implements HasForms
             abort(403);
         }
 
-        app(LeaveBalanceContract::class)->correctBalance(
-            employeeId: (int) $state['employee_id'],
-            leaveTypeId: (int) $state['leave_type_id'],
-            amountDays: (float) $state['amount_days'],
-            reason: $state['reason'],
-            discussedWith: $state['discussed_with'],
-            actorUserId: (int) $user->getKey(),
-            actorRole: UserRole::SuperAdmin,
-        );
+        try {
+            app(LeaveBalanceContract::class)->correctBalance(
+                employeeId: (int) $state['employee_id'],
+                leaveTypeId: (int) $state['leave_type_id'],
+                amountDays: (float) $state['amount_days'],
+                reason: $state['reason'],
+                discussedWith: $state['discussed_with'],
+                actorUserId: (int) $user->getKey(),
+                actorRole: UserRole::SuperAdmin,
+            );
+        } catch (InvalidArgumentException|RuntimeException $exception) {
+            Notification::make()
+                ->title($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         $this->form->fill();
 
@@ -144,5 +167,70 @@ class CorrectLeaveBalance extends Page implements HasForms
     public function getFormActions(): array
     {
         return [];
+    }
+
+    private static function currentBalancePreview(Get $get): string
+    {
+        $employeeId = self::selectedId($get('employee_id'));
+        $leaveTypeId = self::selectedId($get('leave_type_id'));
+
+        if ($employeeId === null) {
+            return 'Pilih karyawan untuk melihat saldo.';
+        }
+
+        $leaveTypes = LeaveType::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $balanceDate = CarbonImmutable::today(config('app.display_timezone'));
+        $balances = app(LeaveBalanceContract::class);
+        $balanceLines = [];
+
+        foreach ($leaveTypes as $leaveType) {
+            $currentLeaveTypeId = (int) $leaveType->getKey();
+
+            if ($leaveTypeId !== null && $currentLeaveTypeId !== $leaveTypeId) {
+                continue;
+            }
+
+            $balance = $balances->balanceFor($employeeId, $currentLeaveTypeId, $balanceDate);
+            $balanceLines[] = $leaveType->name.': '.number_format($balance, 2, ',', '.').' hari';
+        }
+
+        if ($leaveTypeId !== null) {
+            return $balanceLines[0] ?? 'Jenis cuti tidak aktif.';
+        }
+
+        return $balanceLines === []
+            ? 'Belum ada jenis cuti aktif.'
+            : implode(' | ', $balanceLines);
+    }
+
+    private static function balanceAfterPreview(Get $get): string
+    {
+        $employeeId = self::selectedId($get('employee_id'));
+        $leaveTypeId = self::selectedId($get('leave_type_id'));
+        $amountDays = $get('amount_days');
+
+        if ($employeeId === null || $leaveTypeId === null || ! is_numeric($amountDays)) {
+            return '—';
+        }
+
+        $balance = app(LeaveBalanceContract::class)->balanceFor(
+            $employeeId,
+            $leaveTypeId,
+            CarbonImmutable::today(config('app.display_timezone')),
+        );
+
+        return number_format($balance + (float) $amountDays, 2, ',', '.').' hari';
+    }
+
+    private static function selectedId(mixed $value): ?int
+    {
+        if (! is_numeric($value) || (int) $value < 1) {
+            return null;
+        }
+
+        return (int) $value;
     }
 }

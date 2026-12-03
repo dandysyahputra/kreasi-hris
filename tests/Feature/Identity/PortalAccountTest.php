@@ -16,6 +16,30 @@ final class PortalAccountTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_password_change_requires_twelve_characters_and_invalidates_remember_token(): void
+    {
+        $user = User::factory()->create(['remember_token' => 'existing-token']);
+
+        Livewire::actingAs($user)
+            ->test(Account::class)
+            ->set('current_password', 'password')
+            ->set('password', 'short')
+            ->set('password_confirmation', 'short')
+            ->call('changePassword')
+            ->assertHasErrors('password');
+
+        Livewire::actingAs($user)
+            ->test(Account::class)
+            ->set('current_password', 'password')
+            ->set('password', 'New-password-123!')
+            ->set('password_confirmation', 'New-password-123!')
+            ->call('changePassword')
+            ->assertSet('status', 'Kata sandi berhasil diperbarui.');
+
+        $this->assertTrue(Hash::check('New-password-123!', (string) $user->fresh()->password));
+        $this->assertNull($user->fresh()->getRawOriginal('remember_token'));
+    }
+
     public function test_akun_page_shows_read_only_profile(): void
     {
         $user = User::factory()->create();
@@ -42,12 +66,16 @@ final class PortalAccountTest extends TestCase
         Livewire::actingAs($user)
             ->test(Account::class)
             ->set('current_password', 'password')
-            ->set('password', 'new-password')
-            ->set('password_confirmation', 'new-password')
+            ->set('password', 'New-password-123')
+            ->set('password_confirmation', 'New-password-123')
             ->call('changePassword')
             ->assertSet('status', 'Kata sandi berhasil diperbarui.');
 
-        $this->assertTrue(Hash::check('new-password', (string) $user->fresh()->password));
+        $this->assertTrue(Hash::check('New-password-123', (string) $user->fresh()->password));
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'identity.password.changed',
+            'actor_user_id' => $user->id,
+        ]);
     }
 
     public function test_akun_rejects_wrong_current_password(): void
@@ -57,8 +85,8 @@ final class PortalAccountTest extends TestCase
         Livewire::actingAs($user)
             ->test(Account::class)
             ->set('current_password', 'wrong-password')
-            ->set('password', 'new-password')
-            ->set('password_confirmation', 'new-password')
+            ->set('password', 'New-password-123')
+            ->set('password_confirmation', 'New-password-123')
             ->call('changePassword')
             ->assertHasErrors('current_password');
 
@@ -74,5 +102,9 @@ final class PortalAccountTest extends TestCase
             ->assertRedirect(route('login'));
 
         $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'identity.logout',
+            'actor_user_id' => $user->id,
+        ]);
     }
 }

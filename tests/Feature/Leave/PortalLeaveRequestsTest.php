@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Document\Models\Document;
 use Modules\Employee\Models\Employee;
+use Modules\Identity\Enums\UserRole;
+use Modules\Leave\Contracts\LeaveRequestContract;
+use Modules\Leave\DTOs\RejectLeaveRequestData;
 use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveRequest;
 use Modules\Leave\Models\LeaveType;
@@ -34,6 +37,19 @@ class PortalLeaveRequestsTest extends TestCase
         CarbonImmutable::setTestNow();
 
         parent::tearDown();
+    }
+
+    public function test_request_list_has_loading_and_empty_states(): void
+    {
+        [$user, $employee] = $this->makeEmployee();
+
+        $this->actingAs($user);
+
+        Livewire::test(MyLeaveRequests::class)
+            ->assertSee('Belum ada pengajuan yang cocok')
+            ->assertSee('Ubah filter atau buat pengajuan baru.')
+            ->assertSee('Buat Pengajuan')
+            ->assertSee('Memuat pengajuan…');
     }
 
     public function test_employee_sees_only_own_requests(): void
@@ -118,6 +134,35 @@ class PortalLeaveRequestsTest extends TestCase
             ->set('yearFilter', '2026')
             ->assertSee('Diajukan 2026')
             ->assertDontSee('Disetujui 2025');
+    }
+
+    public function test_employee_can_search_by_request_id_or_leave_type_name(): void
+    {
+        [$user, $employee] = $this->makeEmployee();
+        $annual = LeaveType::factory()->annual()->create(['name' => 'Cuti Tahunan Khusus']);
+        $sick = LeaveType::factory()->create(['name' => 'Izin Sakit Khusus']);
+
+        $annualRequest = $this->createRequest($employee, $annual, [
+            'reason' => 'Rahasia tahunan',
+            'status' => RequestStatus::Submitted,
+        ]);
+        $this->createRequest($employee, $sick, [
+            'reason' => 'Rahasia sakit',
+            'status' => RequestStatus::Submitted,
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(MyLeaveRequests::class)
+            ->set('searchFilter', '#'.$annualRequest->id)
+            ->assertSee('Cuti Tahunan Khusus')
+            ->assertDontSee('Izin Sakit Khusus')
+            ->assertDontSee('Rahasia tahunan')
+            ->set('searchFilter', '')
+            ->set('leaveTypeFilter', (string) $sick->id)
+            ->assertSee('Izin Sakit Khusus')
+            ->assertDontSee('Cuti Tahunan Khusus')
+            ->assertDontSee('Rahasia sakit');
     }
 
     public function test_requests_are_paginated_ten_per_page(): void
@@ -260,6 +305,35 @@ class PortalLeaveRequestsTest extends TestCase
             'leave_request_id' => $request->id,
             'reason' => 'Tidak jadi cuti',
         ]);
+    }
+
+    public function test_detail_displays_proxy_reason_and_confirmation_note_separately(): void
+    {
+        [, $approver] = $this->makeEmployee();
+        [$ownerUser, $owner] = $this->makeEmployee([
+            'approver_id' => $approver->id,
+        ]);
+        $admin = User::factory()->admin()->create();
+        $type = LeaveType::factory()->create(['deducts_balance' => false]);
+        $request = $this->createRequest($owner, $type, [
+            'status' => RequestStatus::Submitted,
+        ]);
+
+        app(LeaveRequestContract::class)->reject(new RejectLeaveRequestData(
+            requestId: $request->id,
+            actorUserId: $admin->id,
+            actorRole: UserRole::Admin,
+            reason: 'Dokumen pendukung belum lengkap.',
+            confirmationNote: 'Atasan dikonfirmasi melalui telepon.',
+        ));
+
+        $this->actingAs($ownerUser);
+
+        Livewire::test(LeaveRequestDetail::class, ['leaveRequest' => (string) $request->id])
+            ->assertSee('Alasan')
+            ->assertSee('Dokumen pendukung belum lengkap.')
+            ->assertSee('Catatan Konfirmasi Atasan')
+            ->assertSee('Atasan dikonfirmasi melalui telepon.');
     }
 
     public function test_approved_request_cannot_be_cancelled_from_detail(): void

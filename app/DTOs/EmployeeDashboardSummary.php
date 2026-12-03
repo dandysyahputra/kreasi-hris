@@ -12,6 +12,7 @@ final readonly class EmployeeDashboardSummary
 {
     /**
      * @param  list<LeaveRequestData>  $recentRequests
+     * @param  list<LeaveRequestData>  $pendingApprovals
      */
     public function __construct(
         public ?int $employeeId,
@@ -20,5 +21,7 @@ final readonly class EmployeeDashboardSummary
         public ?LeaveQuotaSummaryData $lateArrivalQuota,
         public LeaveRequestCounts $counts,
         public array $recentRequests,
+        public array $pendingApprovals = [],
+        public int $pendingApprovalCount = 0,
     ) {}
 }

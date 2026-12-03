@@ -6,10 +6,13 @@ namespace Tests\Feature\Audit;
 
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Employees\Pages\EditEmployee;
+use App\Filament\Resources\Users\Pages\CreateUser;
+use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Employee\Models\Employee;
+use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Models\AuditLog;
 use Modules\Leave\Models\LeaveType;
 use Tests\TestCase;
@@ -83,5 +86,86 @@ final class AuditAcceptanceTest extends TestCase
         $this->assertSame($superAdmin->id, $audit->getAttribute('actor_user_id'));
         $this->assertSame('Lama', $audit->beforeData()['name']);
         $this->assertSame('Baru', $audit->afterData()['name']);
+    }
+
+    public function test_r12_user_creation_audit_targets_the_user_without_recording_its_password(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Karyawan Baru',
+                'email' => 'baru@kreasi.test',
+                'role' => UserRole::Employee->value,
+                'password' => 'Password123!',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $created = User::query()->where('email', 'baru@kreasi.test')->firstOrFail();
+        $audit = AuditLog::query()->where('action', 'user.created')->firstOrFail();
+
+        $this->assertSame('user', $audit->getAttribute('auditable_type'));
+        $this->assertSame($created->id, $audit->getAttribute('auditable_id'));
+        $this->assertArrayNotHasKey('password', $audit->afterData());
+        $this->assertTrue($audit->afterData()['password_changed']);
+    }
+
+    public function test_r12_user_update_audit_keeps_original_values_and_never_stores_password_hashes(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $target = User::factory()->create([
+            'name' => 'Nama Lama',
+            'password' => 'OldPassword123!',
+        ]);
+        $oldPasswordHash = $target->getRawOriginal('password');
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(EditUser::class, ['record' => $target->getRouteKey()])
+            ->fillForm([
+                'name' => 'Nama Baru',
+                'email' => $target->email,
+                'role' => UserRole::Employee->value,
+                'password' => 'NewPassword123!',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $audit = AuditLog::query()->where('action', 'user.updated')->firstOrFail();
+        $auditData = json_encode([
+            'before' => $audit->beforeData(),
+            'after' => $audit->afterData(),
+        ], JSON_THROW_ON_ERROR);
+
+        $this->assertSame('user', $audit->getAttribute('auditable_type'));
+        $this->assertSame($target->id, $audit->getAttribute('auditable_id'));
+        $this->assertSame('Nama Lama', $audit->beforeData()['name']);
+        $this->assertSame('Nama Baru', $audit->afterData()['name']);
+        $this->assertTrue($audit->afterData()['password_changed']);
+        $this->assertArrayNotHasKey('password', $audit->beforeData());
+        $this->assertArrayNotHasKey('password', $audit->afterData());
+        $this->assertStringNotContainsString($oldPasswordHash, $auditData);
+        $this->assertStringNotContainsString('NewPassword123!', $auditData);
+    }
+
+    public function test_r12_user_deletion_writes_an_audit_log_with_the_deleted_users_identity(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $target = User::factory()->create(['name' => 'Akun Dihapus']);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(EditUser::class, ['record' => $target->getRouteKey()])
+            ->callAction('delete');
+
+        $audit = AuditLog::query()->where('action', 'user.deleted')->firstOrFail();
+
+        $this->assertSame('user', $audit->getAttribute('auditable_type'));
+        $this->assertSame($target->id, $audit->getAttribute('auditable_id'));
+        $this->assertSame('Akun Dihapus', $audit->beforeData()['name']);
+        $this->assertNull($audit->getAttribute('after'));
     }
 }

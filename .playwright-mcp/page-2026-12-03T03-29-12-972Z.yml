@@ -1,0 +1,168 @@
+- generic [active] [ref=f5e1]:
+  - link "Langsung ke konten" [ref=f5e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Bilah atas" [ref=f5e4]:
+    - button "Perluas menu" [ref=f5e5] [cursor=pointer]
+    - generic [ref=f5e8]:
+      - generic [ref=f5e10]:
+        - generic [ref=f5e11]:
+          - generic [ref=f5e12]: Pencarian global
+          - searchbox "Pencarian global" [ref=f5e18]
+        - paragraph [ref=f5e19]: Tekan panah Bawah untuk menelusuri hasil. Gunakan panah Atas dan Bawah untuk berpindah antarhasil, dan Tab untuk menuju tindakan pada hasil. Tekan Escape untuk menutup hasil.
+        - status [ref=f5e20]
+      - generic [ref=f5e21]:
+        - button "Buka notifikasi" [disabled]
+      - button "Menu pengguna" [ref=f5e24] [cursor=pointer]:
+        - img "Avatar Super Admin" [ref=f5e25]
+  - generic [ref=f5e26]:
+    - generic [ref=f5e27]:
+      - banner [ref=f5e29]:
+        - link "HRIS Kreasi Advertising" [ref=f5e31] [cursor=pointer]:
+          - /url: http://127.0.0.1:8000/admin
+      - navigation "Navigasi sidebar" [ref=f5e33]:
+        - list [ref=f5e34]:
+          - listitem [ref=f5e35]:
+            - list [ref=f5e36]:
+              - listitem [ref=f5e37]:
+                - link "Dasbor" [ref=f5e38] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin
+          - listitem [ref=f5e43]:
+            - generic [ref=f5e44] [cursor=pointer]:
+              - generic [ref=f5e45]: Karyawan
+              - button "Karyawan" [expanded] [ref=f5e46]
+            - list [ref=f5e49]:
+              - listitem [ref=f5e50]:
+                - link "Karyawan" [ref=f5e51] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/employees
+          - listitem [ref=f5e55]:
+            - generic [ref=f5e56] [cursor=pointer]:
+              - generic [ref=f5e57]: Cuti & Izin
+              - button "Cuti & Izin" [expanded] [ref=f5e58]
+            - list [ref=f5e61]:
+              - listitem [ref=f5e62]:
+                - link "Jenis Pengajuan" [ref=f5e63] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-types
+              - listitem [ref=f5e67]:
+                - link "Hari Libur" [ref=f5e68] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/holidays
+              - listitem [ref=f5e72]:
+                - link "Aturan Hak Cuti" [ref=f5e73] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-entitlement-rules
+              - listitem [ref=f5e77]:
+                - link "Pengajuan Cuti & Izin" [ref=f5e78] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-requests
+              - listitem [ref=f5e82]:
+                - link "Koreksi Saldo Cuti" [ref=f5e83] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/correct-leave-balance
+              - listitem [ref=f5e87]:
+                - link "Riwayat Saldo Cuti" [ref=f5e88] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-balance-entries
+          - listitem [ref=f5e92]:
+            - generic [ref=f5e93] [cursor=pointer]:
+              - generic [ref=f5e94]: Identitas
+              - button "Identitas" [expanded] [ref=f5e95]
+            - list [ref=f5e98]:
+              - listitem [ref=f5e99]:
+                - link "Akun Pengguna" [ref=f5e100] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/users
+          - listitem [ref=f5e104]:
+            - generic [ref=f5e105] [cursor=pointer]:
+              - generic [ref=f5e106]: Sistem
+              - button "Sistem" [expanded] [ref=f5e107]
+            - list [ref=f5e110]:
+              - listitem [ref=f5e111]:
+                - link "Audit Log" [ref=f5e112] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/audit-logs
+      - button "Keluar dari HRIS" [ref=f5e118] [cursor=pointer]:
+        - generic [ref=f5e121]: Keluar
+    - main [ref=f5e123]:
+      - generic [ref=f5e125]:
+        - heading "Pengajuan Cuti & Izin" [level=1] [ref=f5e128]
+        - generic [ref=f5e136]:
+          - button "Filter" [ref=f5e142] [cursor=pointer]:
+            - generic [ref=f5e145]: "0"
+          - generic [ref=f5e147]:
+            - status [ref=f5e148]: 2 hasil
+            - status [ref=f5e149]: Memuat...
+            - table "Pengajuan Cuti & Izin" [ref=f5e150]:
+              - rowgroup [ref=f5e151]:
+                - row [ref=f5e152]:
+                  - columnheader "Karyawan" [ref=f5e153]:
+                    - button "Karyawan" [ref=f5e154] [cursor=pointer]
+                  - columnheader "Jenis Pengajuan" [ref=f5e157]:
+                    - button "Jenis Pengajuan" [ref=f5e158] [cursor=pointer]
+                  - columnheader "Mulai" [ref=f5e161]:
+                    - button "Mulai" [ref=f5e162] [cursor=pointer]
+                  - columnheader "Selesai" [ref=f5e165]:
+                    - button "Selesai" [ref=f5e166] [cursor=pointer]
+                  - columnheader "Hari" [ref=f5e169]:
+                    - button "Hari" [ref=f5e170] [cursor=pointer]
+                  - columnheader "Status" [ref=f5e173]
+                  - columnheader "Diajukan" [ref=f5e174]:
+                    - button "Diajukan" [ref=f5e175] [cursor=pointer]
+                  - columnheader "Aksi" [ref=f5e178]
+              - rowgroup [ref=f5e179]:
+                - row [ref=f5e180]:
+                  - cell [ref=f5e181]:
+                    - link "Dandy Syahputra" [ref=f5e182] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - cell [ref=f5e184]:
+                    - link "Izin Datang Terlambat" [ref=f5e185] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - cell [ref=f5e187]:
+                    - link "03 Des 2026" [ref=f5e188] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - cell [ref=f5e190]:
+                    - link "03 Des 2026" [ref=f5e191] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - cell [ref=f5e193]:
+                    - link "1,00" [ref=f5e194] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - cell [ref=f5e196]:
+                    - link "Disetujui" [ref=f5e197] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - cell [ref=f5e200]:
+                    - link "03 Des 2026 02:49" [ref=f5e201] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - cell [ref=f5e203]:
+                    - generic [ref=f5e204]:
+                      - link "Lihat" [ref=f5e205] [cursor=pointer]:
+                        - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                      - button "Batalkan" [ref=f5e210] [cursor=pointer]
+                - row [ref=f5e214]:
+                  - cell [ref=f5e215]:
+                    - link "Dandy Syahputra" [ref=f5e216] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - cell [ref=f5e218]:
+                    - link "Cuti Melahirkan" [ref=f5e219] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - cell [ref=f5e221]:
+                    - link "01 Des 2026" [ref=f5e222] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - cell [ref=f5e224]:
+                    - link "28 Feb 2027" [ref=f5e225] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - cell [ref=f5e227]:
+                    - link "90,00" [ref=f5e228] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - cell [ref=f5e230]:
+                    - link "Dibatalkan" [ref=f5e231] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - cell [ref=f5e234]:
+                    - link "01 Des 2026 07:41" [ref=f5e235] [cursor=pointer]:
+                      - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - cell [ref=f5e237]:
+                    - generic [ref=f5e238]:
+                      - link "Lihat" [ref=f5e239] [cursor=pointer]:
+                        - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                      - button "Batalkan" [ref=f5e244] [cursor=pointer]
+          - navigation "Navigasi halaman" [ref=f5e248]:
+            - generic [ref=f5e250]:
+              - combobox "per halaman" [ref=f5e253]:
+                - option "5"
+                - option "10" [selected]
+                - option "25"
+                - option "50"
+              - generic [ref=f5e254]: per halaman
+  - generic:
+    - status

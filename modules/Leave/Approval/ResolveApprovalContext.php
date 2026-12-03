@@ -24,7 +24,8 @@ final class ResolveApprovalContext
         $assignedApprover = null;
 
         if ($requester->approverId !== null && $requester->approverId !== $requester->id) {
-            $assignedApprover = $this->employees->findById($requester->approverId);
+            $approver = $this->employees->findById($requester->approverId);
+            $assignedApprover = $approver?->isActive ? $approver : null;
         }
 
         return new ApprovalContext(

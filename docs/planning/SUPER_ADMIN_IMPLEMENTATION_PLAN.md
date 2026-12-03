@@ -1,6 +1,6 @@
 # Rencana Implementasi Super Admin Panel — HRIS Kreasi Advertising
 
-> **Mode:** Planning only — **jangan mulai coding** sebelum dokumen ini disetujui.
+> **Mode:** Disetujui untuk implementasi bertahap; progres dan hasil verifikasi dicatat per fase.
 
 ---
 
@@ -102,6 +102,8 @@
 - Koreksi saldo menampilkan preview saldo sebelum/after.
 - Ledger immutable (existing test pass).
 
+**Status implementasi:** Viewer audit, audit user create/update/delete, guard penghapusan user berhistori, preview koreksi saldo, penolakan jumlah nol, serta nama dan saldo terkini pada ledger sudah diterapkan. Penghapusan employee tetap ditolak untuk semua employee sesuai Phase 1. Test terfokus lulus (38 test, 168 assertions); gate repository penuh masih tertahan oleh temuan Larastan dan satu kegagalan architecture test pada fitur backup yang sudah ada.
+
 ---
 
 ### Phase 4 — Config Cuti & Entitlement (P1)
@@ -111,14 +113,16 @@
 |-------------|----------|
 | `app/Filament/Resources/LeaveTypes/Schemas/LeaveTypeForm.php` | `quota_limit` required **with** `quota_period`; `latest_arrival_time` required **with** `requires_arrival_time`; validasi `latest_arrival_time <= 12:00`; `min_tenure_months` numeric min 0. |
 | `modules/Leave/Actions/ValidateLeaveRequest.php` | Hapus `UnexpectedValueException` (sudah tervalidasi di form); tambah guard server-side. |
-| `app/Filament/Resources/LeaveEntitlementRules/Schemas/LeaveEntitlementRuleForm.php` | Batasi `leave_type_id` hanya cuti annual (`deducts_balance=true`); tambah validasi overlap (`min_tenure_months` < `max_tenure_months` next rule) & `entitlement_days > 0`. |
-| `app/Filament/Resources/LeaveEntitlementRules/Pages/ListLeaveEntitlementRules.php` | Tambah header action **Preview Grant** (modal: hitung berapa karyawan & total hari) & **Run Grant Now** (panggil `GrantAnnualEntitlement` per karyawan, tampilkan summary). |
+| `app/Filament/Resources/LeaveEntitlementRules/Schemas/LeaveEntitlementRuleForm.php` | Batasi `leave_type_id` hanya cuti annual (`deducts_balance=true`); tolak rentang terbalik dan overlap inklusif; `entitlement_days >= 0` (0 hari tetap sah sesuai PRD §7 dan keputusan owner). |
+| `app/Filament/Resources/LeaveEntitlementRules/Pages/ListLeaveEntitlementRules.php` | Tambah header action **Preview Grant** (modal: hitung karyawan & total hari) dan **Run Grant Now** melalui Contract Leave, dengan ringkasan hasil dan pembatasan super admin. |
 | `modules/Leave/Console/GrantAnnualEntitlementsCommand.php` | Tetap (sudah idempotent); dipakai oleh action manual. |
 | **Test** | `ConfigurableLeaveTypeAcceptanceTest`, `GrantAnnualEntitlementTest` — cover validasi form, preview, run manual, idempotency. |
 
 **Acceptance:**
 - Tidak bisa simpan LeaveType quota tanpa periode / late time tanpa jam / jam > 12:00.
 - Entitlement rules hanya annual; overlap ditolak; preview/run manual berfungsi; grant idempotent.
+
+**Status implementasi:** Validasi konfigurasi LeaveType dan entitlement, guard konfigurasi saat preview pengajuan, serta preview/run manual grant tahunan sudah diterapkan. Nilai entitlement 0 hari tetap diterima sesuai PRD §7 dan keputusan owner. Seluruh tes terkait lulus; suite penuh mencatat 240 lulus dan satu kegagalan architecture yang sudah ada pada `SendBackupRemindersCommand`. Pint lulus; `composer check` masih terhenti di Larastan dengan 21 temuan yang tidak berasal dari perubahan Phase 4.
 
 ---
 
@@ -131,12 +135,16 @@
 | `app/Providers/Filament/AdminPanelProvider.php` | `->userMenu(true)` + custom menu item **"Buka Portal Karyawan"** → `/beranda`. |
 | `app/Filament/Resources/Users/Pages/CreateUser.php` | Setelah create user → redirect ke `CreateEmployee` dengan `user_id` prefilled (two-step → one flow). |
 | `app/Filament/Pages/CorrectLeaveBalance.php` | Helper text & validasi `discussed_with` format nama atasan. |
-| `UserRole` badge/label | Sudah pakai `label()`; pastikan `HasLabel` diimplement (sudah). |
+| `UserRole` badge/label | `label()` sudah tersedia; panel memetakan label tanpa membuat modul Identity bergantung pada Filament. |
 
 **Acceptance:**
 - Dashboard menampilkan metric relevan super_admin.
 - Super admin bisa lompat ke portal karyawan satu klik.
-- Create user → otomatis bikin employee record.
+- Create user dengan peran karyawan → lanjut ke form Employee dengan `user_id` terisi; record Employee dibuat setelah detail wajib dilengkapi dan disimpan. Peran lain tetap kembali ke daftar user.
+
+**Status implementasi:** Dashboard menampilkan ringkasan pengajuan, karyawan aktif, dan total saldo tahunan karyawan aktif. Menu user panel menyediakan tautan ke portal. Akun karyawan baru diarahkan ke form Employee dengan akun terpilih; admin tetap mengisi tanggal masuk dan informasi lain sebelum record Employee dibuat. Catatan `discussed_with` berupa teks bebas wajib berisi nama pihak yang diajak diskusi (atasan atau HR), tanpa pencocokan ke approver tertentu sesuai keputusan owner. `UserRole::label()` sudah tersedia sehingga tidak memerlukan perubahan.
+
+Tes P5 terfokus lulus (33 tes, 118 assertions); Pint lulus. `composer check` masih gagal pada 21 temuan Larastan yang sudah ada. `composer test` mencatat 243 lulus dan satu kegagalan architecture yang sudah ada pada `modules/Leave/Console/SendBackupRemindersCommand.php`.
 
 ---
 

@@ -63,6 +63,7 @@ final class PortalNavigation extends Component
 
         if ($this->showApprovals) {
             $items[] = $this->item('persetujuan', 'Persetujuan', route('approvals.inbox'), request()->routeIs('approvals.inbox'));
+            $items[] = $this->item('kalender', 'Kalender Cuti', route('team-calendar.index'), request()->routeIs('team-calendar.index'));
         }
 
         if ($this->showAdminPanel) {
@@ -101,6 +102,7 @@ final class PortalNavigation extends Component
             'ajukan' => 'M12 5v14M5 12h14',
             'riwayat' => 'M3 12a9 9 0 1 0 2.64-6.36M3 4v5h5',
             'persetujuan' => 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+            'kalender' => 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5',
             'panel-admin' => 'M12 3l7 3v5.25c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z',
             default => 'M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0',
         };

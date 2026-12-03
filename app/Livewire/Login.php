@@ -81,6 +81,7 @@ final class Login extends Component
 
     private function isActive(User $user): bool
     {
+        $user->loadMissing('employee');
         $employee = $user->employee;
 
         if ($employee === null) {

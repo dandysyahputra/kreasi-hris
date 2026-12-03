@@ -17,5 +17,8 @@ final readonly class SubmitLeaveRequestData
         public ?int $attachmentDocumentId,
         public int $actorUserId,
         public ?string $arrivalTime = null,
+        public ?int $backupEmployeeId = null,
+        public bool $backupIsApprover = false,
+        public ?string $handoverNote = null,
     ) {}
 }

@@ -12,12 +12,25 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Modules\Employee\Contracts\EmployeeContract;
+use Modules\Leave\Contracts\LeaveRequestContract;
+use Modules\Leave\DTOs\BackupAssignmentData;
 use Modules\Leave\DTOs\LeaveRequestData;
+use Modules\Leave\Enums\BackupStatus;
 use Modules\Leave\Enums\RequestStatus;
+use Illuminate\Support\Facades\RateLimiter;
+use Modules\Ai\Contracts\AiLeaveRequestPrefillContract;
+use Modules\Leave\Contracts\LeaveTypeContract;
+use Carbon\CarbonImmutable;
 
 final class Beranda extends Component
 {
     private ?EmployeeDashboardSummary $dashboardSummary = null;
+
+    public string $aiMessage = '';
+
+    public ?string $aiError = null;
+
+    public ?string $aiSuggestionMessage = null;
 
     public function mount(): void
     {
@@ -41,6 +54,27 @@ final class Beranda extends Component
 
         return $employeeId !== null
             && app(EmployeeContract::class)->hasDirectReports($employeeId);
+    }
+
+    #[Computed]
+    public function pendingApprovalCount(): int
+    {
+        return $this->resolveSummary()->pendingApprovalCount;
+    }
+
+    #[Computed]
+    public function pendingBackupCount(): int
+    {
+        $userId = Auth::id();
+
+        if ($userId === null || $this->resolveSummary()->employeeId === null) {
+            return 0;
+        }
+
+        return count(array_filter(
+            app(LeaveRequestContract::class)->backupAssignmentsFor((int) $userId),
+            static fn (BackupAssignmentData $assignment): bool => $assignment->backupStatus === BackupStatus::Pending->value,
+        ));
     }
 
     /**
@@ -87,6 +121,98 @@ final class Beranda extends Component
                 'statusClasses' => $this->statusBadgeClasses($request->status),
             ];
         }, $this->resolveSummary()->recentRequests);
+    }
+
+    public function prefillFromAi(): void
+    {
+        $this->aiError = null;
+        $this->aiSuggestionMessage = null;
+
+        $message = trim($this->aiMessage);
+
+        if ($message === '') {
+            $this->aiError = 'Tuliskan jenis dan tanggal pengajuan.';
+
+            return;
+        }
+
+        $userId = (int) Auth::id();
+        $throttleKey = 'ai-prefill:'.$userId.'|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $this->aiError = 'Terlalu banyak permintaan. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.';
+
+            return;
+        }
+
+        RateLimiter::hit($throttleKey, 60);
+
+        try {
+            $suggestion = app(AiLeaveRequestPrefillContract::class)->prefill(
+                $message,
+                CarbonImmutable::today((string) config('app.display_timezone'))->toDateString(),
+            );
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->aiError = 'Saran AI belum tersedia. Isi formulir secara manual.';
+
+            return;
+        }
+
+        $leaveTypeId = null;
+
+        if ($suggestion->leaveTypeCode !== null) {
+            foreach (app(LeaveTypeContract::class)->activeTypes() as $leaveType) {
+                if ($leaveType->code === $suggestion->leaveTypeCode) {
+                    $leaveTypeId = $leaveType->id;
+
+                    break;
+                }
+            }
+        }
+
+        if ($leaveTypeId === null && $suggestion->startDate === null) {
+            $this->aiError = 'Saran tidak dikenali. Gunakan formulir manual.';
+
+            return;
+        }
+
+        $startDate = $suggestion->startDate;
+        $endDate = $suggestion->endDate ?? $startDate;
+
+        if ($startDate !== null) {
+            $start = CarbonImmutable::createFromFormat('!Y-m-d', $startDate);
+            $end = $endDate !== null ? CarbonImmutable::createFromFormat('!Y-m-d', $endDate) : null;
+
+            if (! $start instanceof CarbonImmutable
+                || $start->toDateString() !== $startDate
+                || ($end !== null && (! $end instanceof CarbonImmutable
+                    || $end->toDateString() !== $endDate
+                    || $end->lt($start)))) {
+                $this->aiError = 'Tanggal saran tidak valid. Gunakan formulir manual.';
+
+                return;
+            }
+        }
+
+        if ($suggestion->arrivalTime !== null
+            && (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $suggestion->arrivalTime)
+                || strcmp($suggestion->arrivalTime, '12:00') > 0)) {
+            $this->aiError = 'Jam tiba saran tidak valid. Gunakan formulir manual.';
+
+            return;
+        }
+
+        session()->flash('ai_prefill', [
+            'leaveTypeId' => $leaveTypeId,
+            'leaveTypeCode' => $suggestion->leaveTypeCode,
+            'startDate' => $suggestion->startDate,
+            'endDate' => $suggestion->endDate ?? $suggestion->startDate,
+            'arrivalTime' => $suggestion->arrivalTime,
+        ]);
+
+        $this->aiSuggestionMessage = 'Saran telah disiapkan. Periksa dan konfirmasi di formulir.';
+        $this->redirect(route('leave-requests.create'));
     }
 
     public function render(): View

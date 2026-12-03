@@ -22,5 +22,10 @@ final readonly class LeaveRequestData
         public ?CarbonImmutable $submittedAt,
         public ?string $employeeName = null,
         public ?string $leaveTypeName = null,
+        public ?int $backupEmployeeId = null,
+        public ?string $backupStatus = null,
+        public bool $backupIsApprover = false,
+        public ?string $handoverNote = null,
+        public ?string $backupName = null,
     ) {}
 }

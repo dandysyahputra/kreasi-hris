@@ -5,7 +5,32 @@
         Daftar pengajuan cuti/izin Anda, terbaru lebih dulu.
     </p>
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+            <label for="searchFilter" class="block text-sm font-medium text-slate-800">Cari</label>
+            <input
+                id="searchFilter"
+                type="search"
+                wire:model.live.debounce.300ms="searchFilter"
+                placeholder="Nomor atau jenis pengajuan"
+                class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm transition-colors hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            >
+        </div>
+
+        <div>
+            <label for="leaveTypeFilter" class="block text-sm font-medium text-slate-800">Jenis</label>
+            <select
+                id="leaveTypeFilter"
+                wire:model.live="leaveTypeFilter"
+                class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm transition-colors hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+            >
+                <option value="">Semua jenis</option>
+                @foreach ($this->leaveTypeOptions as $leaveType)
+                    <option value="{{ $leaveType['id'] }}">{{ $leaveType['name'] }}</option>
+                @endforeach
+            </select>
+        </div>
+
         <div>
             <label for="statusFilter" class="block text-sm font-medium text-slate-800">Status</label>
             <select
@@ -47,7 +72,19 @@
     @endif
 
     @if ($this->requests->isEmpty())
-        <p class="mt-6 text-sm text-slate-500">Tidak ada pengajuan yang cocok dengan filter.</p>
+        <div wire:loading.flex wire:target="statusFilter,yearFilter,searchFilter,leaveTypeFilter,gotoPage"
+            class="mt-6 min-h-28 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50">
+            <span role="status" class="text-sm font-medium text-slate-600">Memuat pengajuan…</span>
+        </div>
+        <div wire:loading.remove wire:target="statusFilter,yearFilter,searchFilter,leaveTypeFilter,gotoPage"
+            class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
+            <p class="font-medium text-slate-900">Belum ada pengajuan yang cocok</p>
+            <p class="mt-1 text-sm text-slate-600">Ubah filter atau buat pengajuan baru.</p>
+            <a href="{{ route('leave-requests.create') }}"
+                class="mt-4 inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2">
+                Buat Pengajuan
+            </a>
+        </div>
     @else
         <p class="mt-4 text-xs text-slate-500">
             Menampilkan {{ $this->requests->firstItem() }}–{{ $this->requests->lastItem() }} dari {{ $this->requests->total() }} pengajuan.
@@ -69,23 +106,34 @@
                     <p class="mt-3 text-sm text-slate-600">
                         <span class="font-medium">Mulai:</span> {{ $request['startDate'] }} · <span class="font-medium">Selesai:</span> {{ $request['endDate'] }}
                     </p>
-                    <p class="mt-2 text-sm text-slate-600">{{ $request['reason'] }}</p>
                     <p class="mt-2 text-sm font-medium tabular-nums text-slate-900">{{ $request['daysLabel'] }}</p>
                     <p class="mt-1 text-xs text-slate-500">Diajukan: {{ $request['submittedAt'] }}</p>
 
                     <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <a
-                            href="{{ route('leave-requests.show', ['leaveRequest' => $request['id']]) }}"
-                            class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
-                        >
-                            Detail
-                        </a>
+                        @if ($request['isDraft'])
+                            <a
+                                href="{{ route('leave-requests.draft', ['draft' => $request['id']]) }}"
+                                class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                            >
+                                Edit Draft
+                            </a>
+                        @else
+                            <a
+                                href="{{ route('leave-requests.show', ['leaveRequest' => $request['id']]) }}"
+                                class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                            >
+                                Detail
+                            </a>
+                        @endif
                         @if ($request['canCancel'])
                             <button
                                 wire:click="cancel({{ $request['id'] }})"
-                                class="inline-flex items-center rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+                                wire:loading.attr="disabled"
+                                wire:target="cancel"
+                                class="inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                             >
-                                Batalkan
+                                <span wire:loading.remove wire:target="cancel">Batalkan</span>
+                                <span wire:loading wire:target="cancel">Memproses…</span>
                             </button>
                         @endif
                     </div>

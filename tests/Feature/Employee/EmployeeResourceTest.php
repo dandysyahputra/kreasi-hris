@@ -63,6 +63,29 @@ class EmployeeResourceTest extends TestCase
         ]);
     }
 
+    public function test_employee_creation_form_prefills_user_from_query_parameter(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->create();
+
+        $this->actingAs($admin);
+
+        Livewire::withQueryParams(['user_id' => $user->id])
+            ->test(CreateEmployee::class)
+            ->fillForm([
+                'join_date' => '2026-11-01',
+                'approver_id' => null,
+                'is_active' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('employees', [
+            'user_id' => $user->id,
+            'is_active' => true,
+        ]);
+    }
+
     public function test_admin_can_update_employee(): void
     {
         $admin = User::factory()->admin()->create();

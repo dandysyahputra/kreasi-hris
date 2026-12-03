@@ -11,6 +11,7 @@ final readonly class LeaveDashboardSummary
         public int $waitingApproval,
         public int $approved,
         public int $rejected,
-        public ?float $annualLeaveBalance,
+        public int $activeEmployeeCount,
+        public float $annualLeaveBalance,
     ) {}
 }

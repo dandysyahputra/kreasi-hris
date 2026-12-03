@@ -20,11 +20,13 @@ final class RecordAuditLog
         ?array $after = null,
         ?int $actorUserId = null,
         ?string $reason = null,
+        ?string $auditableType = null,
+        ?int $auditableId = null,
     ): AuditLog {
         return AuditLog::query()->create([
             'action' => $action,
-            'auditable_type' => $auditable?->getMorphClass(),
-            'auditable_id' => $auditable?->getKey(),
+            'auditable_type' => $auditable?->getMorphClass() ?? $auditableType,
+            'auditable_id' => $auditable?->getKey() ?? $auditableId,
             'actor_user_id' => $actorUserId,
             'before' => $before,
             'after' => $after,
