@@ -1,0 +1,174 @@
+- generic [active] [ref=e1]:
+  - link "Langsung ke konten" [ref=e2] [cursor=pointer]:
+    - /url: "#fi-main-content"
+  - navigation "Bilah atas" [ref=e4]:
+    - generic "Nama aplikasi" [ref=e5]:
+      - strong [ref=e6]: HRIS Kreasi
+    - generic [ref=e7]:
+      - generic [ref=e8]:
+        - button "Buka notifikasi" [disabled]
+      - button "Menu pengguna" [ref=e11] [cursor=pointer]:
+        - img "Avatar Super Admin" [ref=e12]
+  - generic [ref=e13]:
+    - generic [ref=e15]:
+      - navigation "Navigasi sidebar" [ref=e16]:
+        - list [ref=e17]:
+          - listitem [ref=e18]:
+            - list [ref=e19]:
+              - listitem [ref=e20]:
+                - link "Dashboard" [ref=e21] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin
+          - listitem [ref=e25]:
+            - generic [ref=e26] [cursor=pointer]:
+              - generic [ref=e27]: Karyawan
+              - button "Karyawan" [expanded] [ref=e28]
+            - list [ref=e31]:
+              - listitem [ref=e32]:
+                - link "Karyawan" [ref=e33] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/employees
+          - listitem [ref=e37]:
+            - generic [ref=e38] [cursor=pointer]:
+              - generic [ref=e39]: Cuti & Izin
+              - button "Cuti & Izin" [expanded] [ref=e40]
+            - list [ref=e43]:
+              - listitem [ref=e44]:
+                - link "Jenis Pengajuan" [ref=e45] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-types
+              - listitem [ref=e49]:
+                - link "Hari Libur" [ref=e50] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/holidays
+              - listitem [ref=e54]:
+                - link "Aturan Hak Cuti" [ref=e55] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-entitlement-rules
+              - listitem [ref=e59]:
+                - link "Pengajuan Cuti & Izin" [ref=e60] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-requests
+              - listitem [ref=e64]:
+                - link "Koreksi Saldo Cuti" [ref=e65] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/correct-leave-balance
+              - listitem [ref=e69]:
+                - link "Riwayat Saldo Cuti" [ref=e70] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-balance-entries
+          - listitem [ref=e74]:
+            - generic [ref=e75] [cursor=pointer]:
+              - generic [ref=e76]: Identitas
+              - button "Identitas" [expanded] [ref=e77]
+            - list [ref=e80]:
+              - listitem [ref=e81]:
+                - link "Akun Pengguna" [ref=e82] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/users
+          - listitem [ref=e86]:
+            - generic [ref=e87] [cursor=pointer]:
+              - generic [ref=e88]: Sistem
+              - button "Sistem" [expanded] [ref=e89]
+            - list [ref=e92]:
+              - listitem [ref=e93]:
+                - link "Audit Log" [ref=e94] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/audit-logs
+      - button "Keluar dari HRIS" [ref=e100] [cursor=pointer]:
+        - generic [ref=e103]: Keluar
+    - main [ref=e105]:
+      - region "Dashboard" [ref=e110]:
+        - generic [ref=e111]:
+          - generic [ref=e112]:
+            - paragraph [ref=e113]: HRIS / DASHBOARD
+            - heading "Dashboard" [level=1] [ref=e114]
+          - generic [ref=e115]: Tahun 2026
+        - region "Selamat datang" [ref=e116]:
+          - generic [ref=e117]:
+            - paragraph [ref=e118]: Selamat datang kembali
+            - heading "Halo, Super Admin" [level=2] [ref=e119]
+            - paragraph [ref=e120]: Super Admin
+          - link "Lihat pengajuan" [ref=e121] [cursor=pointer]:
+            - /url: /admin/leave-requests
+            - text: Lihat pengajuan
+            - generic [aria-hidden] [ref=e122]: ›
+        - region "Ringkasan perusahaan" [ref=e123]:
+          - article [ref=e124]:
+            - generic [ref=e128]: Karyawan aktif
+            - strong [ref=e129]: "2"
+            - generic [ref=e130]: Status kepegawaian aktif
+          - article [ref=e131]:
+            - generic [ref=e135]: Menunggu keputusan
+            - strong [ref=e136]: "0"
+            - generic [ref=e137]: Pengajuan belum diputuskan
+          - article [ref=e138]:
+            - generic [ref=e142]: Disetujui
+            - strong [ref=e143]: "1"
+            - generic [ref=e144]: Pengajuan berstatus disetujui
+          - article [ref=e145]:
+            - generic [ref=e149]: Total pengajuan
+            - strong [ref=e150]: "2"
+            - generic [ref=e151]: Seluruh status pengajuan
+        - region "Buka modul" [ref=e152]:
+          - generic [ref=e153]:
+            - generic [ref=e154]:
+              - paragraph [ref=e155]: Aksi cepat
+              - heading "Buka modul" [level=2] [ref=e156]
+            - link "Lihat semua pengajuan" [ref=e157] [cursor=pointer]:
+              - /url: /admin/leave-requests
+          - generic [ref=e158]:
+            - link "Tinjau pengajuan Periksa status dan keputusan pengajuan." [ref=e159] [cursor=pointer]:
+              - /url: /admin/leave-requests
+              - generic [ref=e163]:
+                - strong [ref=e164]: Tinjau pengajuan
+                - generic [ref=e165]: Periksa status dan keputusan pengajuan.
+              - generic [aria-hidden] [ref=e166]: ›
+            - link "Kelola karyawan Perbarui profil dan hubungan atasan." [ref=e167] [cursor=pointer]:
+              - /url: /admin/employees
+              - generic [ref=e171]:
+                - strong [ref=e172]: Kelola karyawan
+                - generic [ref=e173]: Perbarui profil dan hubungan atasan.
+              - generic [aria-hidden] [ref=e174]: ›
+            - link "Kelola hari libur Atur kalender libur perusahaan." [ref=e175] [cursor=pointer]:
+              - /url: /admin/holidays
+              - generic [ref=e179]:
+                - strong [ref=e180]: Kelola hari libur
+                - generic [ref=e181]: Atur kalender libur perusahaan.
+              - generic [aria-hidden] [ref=e182]: ›
+        - generic [ref=e183]:
+          - region "Pengajuan terbaru" [ref=e184]:
+            - generic [ref=e185]:
+              - generic [ref=e186]:
+                - paragraph [ref=e187]: Aktivitas terbaru
+                - heading "Pengajuan terbaru" [level=2] [ref=e188]
+              - link "Lihat riwayat" [ref=e189] [cursor=pointer]:
+                - /url: /admin/leave-requests
+            - list [ref=e190]:
+              - listitem [ref=e191]:
+                - link "Dandy Syahputra Izin Datang Terlambat · 03 Dec 2026–03 Dec 2026 · 1,0 hari Disetujui 03 Dec 2026" [ref=e192] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-requests/2
+                  - generic [ref=e193]:
+                    - strong [ref=e194]: Dandy Syahputra
+                    - generic [ref=e195]: Izin Datang Terlambat · 03 Dec 2026–03 Dec 2026 · 1,0 hari
+                  - generic [ref=e196]:
+                    - generic [ref=e197]: Disetujui
+                    - generic [ref=e198]: 03 Dec 2026
+              - listitem [ref=e199]:
+                - link "Dandy Syahputra Cuti Melahirkan · 01 Dec 2026–28 Feb 2027 · 90,0 hari Dibatalkan 01 Dec 2026" [ref=e200] [cursor=pointer]:
+                  - /url: http://127.0.0.1:8000/admin/leave-requests/1
+                  - generic [ref=e201]:
+                    - strong [ref=e202]: Dandy Syahputra
+                    - generic [ref=e203]: Cuti Melahirkan · 01 Dec 2026–28 Feb 2027 · 90,0 hari
+                  - generic [ref=e204]:
+                    - generic [ref=e205]: Dibatalkan
+                    - generic [ref=e206]: 01 Dec 2026
+          - complementary [ref=e207]:
+            - region "Saldo cuti tahunan" [ref=e208]:
+              - paragraph [ref=e209]: Hak cuti
+              - heading "Saldo cuti tahunan" [level=2] [ref=e210]
+              - strong [ref=e211]: 18,00 hari
+              - paragraph [ref=e212]: Akumulasi saldo karyawan aktif dari ledger.
+            - region "Antrean menunggu" [ref=e213]:
+              - generic [ref=e214]:
+                - generic [ref=e215]:
+                  - paragraph [ref=e216]: Persetujuan
+                  - heading "Antrean menunggu" [level=2] [ref=e217]
+                - generic [ref=e218]: "0"
+              - paragraph [ref=e219]: Tidak ada pengajuan yang menunggu keputusan.
+              - link "Buka pengajuan" [ref=e220] [cursor=pointer]:
+                - /url: /admin/leave-requests
+                - text: Buka pengajuan
+                - generic [aria-hidden] [ref=e221]: ›
+  - generic:
+    - status

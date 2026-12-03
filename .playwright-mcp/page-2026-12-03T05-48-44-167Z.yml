@@ -1,0 +1,46 @@
+- generic [active] [ref=f3e1]:
+  - link "Lewati ke konten utama" [ref=f3e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=f3e3]:
+    - generic [ref=f3e4]:
+      - link "HRIS Kreasi" [ref=f3e5] [cursor=pointer]:
+        - /url: http://127.0.0.1:8000
+      - generic [ref=f3e6]: Portal Karyawan
+  - main [ref=f3e7]:
+    - generic [ref=f3e8]:
+      - region "Foto suasana liburan" [ref=f3e9]:
+        - generic [ref=f3e11]:
+          - img "Danau biru di antara pegunungan hijau" [ref=f3e12]
+          - paragraph [ref=f3e14]: Menikmati suasana alam
+        - generic [ref=f3e15]:
+          - button "Foto sebelumnya" [ref=f3e16]
+          - group "Pilih foto" [ref=f3e19]:
+            - button "Tampilkan foto 1 dari 8" [pressed] [ref=f3e20]
+            - button "Tampilkan foto 2 dari 8" [ref=f3e22]
+            - button "Tampilkan foto 3 dari 8" [ref=f3e24]
+            - button "Tampilkan foto 4 dari 8" [ref=f3e26]
+            - button "Tampilkan foto 5 dari 8" [ref=f3e28]
+            - button "Tampilkan foto 6 dari 8" [ref=f3e30]
+            - button "Tampilkan foto 7 dari 8" [ref=f3e32]
+            - button "Tampilkan foto 8 dari 8" [ref=f3e34]
+          - button "Foto berikutnya" [ref=f3e36]
+        - paragraph [ref=f3e39]: Foto 1 dari 8
+      - generic [ref=f3e40]:
+        - region "Satu tempat untuk pengajuan dan persetujuan karyawan." [ref=f3e41]:
+          - paragraph [ref=f3e42]: HRIS Kreasi
+          - heading "Satu tempat untuk pengajuan dan persetujuan karyawan." [level=1] [ref=f3e43]
+          - paragraph [ref=f3e44]: Ajukan cuti, izin, dan sakit, lalu pantau status persetujuan tanpa berpindah aplikasi.
+        - region "Pilih jalur masuk" [ref=f3e45]:
+          - heading "Pilih jalur masuk" [level=2] [ref=f3e46]
+          - link "Masuk Portal Karyawan Ajukan cuti dan izin, lalu pantau status persetujuan." [ref=f3e47] [cursor=pointer]:
+            - /url: http://127.0.0.1:8000/login
+            - generic [ref=f3e48]:
+              - generic [ref=f3e49]: Masuk Portal Karyawan
+              - generic [ref=f3e50]: Ajukan cuti dan izin, lalu pantau status persetujuan.
+          - link "Masuk Panel Admin Kelola pengajuan, saldo cuti, dan data karyawan." [ref=f3e53] [cursor=pointer]:
+            - /url: http://127.0.0.1:8000/admin/login
+            - generic [ref=f3e54]:
+              - generic [ref=f3e55]: Masuk Panel Admin
+              - generic [ref=f3e56]: Kelola pengajuan, saldo cuti, dan data karyawan.
+  - contentinfo [ref=f3e59]:
+    - generic [ref=f3e60]: © 2026 Kreasi Advertising

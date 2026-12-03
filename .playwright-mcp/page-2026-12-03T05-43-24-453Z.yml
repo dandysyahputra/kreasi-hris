@@ -1,0 +1,42 @@
+- generic [active] [ref=e1]:
+  - link "Lewati ke konten utama" [ref=e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - link "HRIS Kreasi" [ref=e5] [cursor=pointer]:
+        - /url: http://127.0.0.1:8000
+      - generic [ref=e6]: Portal Karyawan
+  - main [ref=e7]:
+    - generic [ref=e8]:
+      - region "Foto suasana liburan" [ref=e9]:
+        - generic:
+          - generic:
+            - img "Danau biru di antara pegunungan hijau" [ref=e10]
+            - paragraph [ref=e12]: Menikmati suasana alam
+        - generic [ref=e13]:
+          - button "Foto sebelumnya" [ref=e14]
+          - group "Pilih foto" [ref=e17]:
+            - button "Tampilkan foto 1 dari 3" [pressed] [ref=e18]
+            - button "Tampilkan foto 2 dari 3" [ref=e20]
+            - button "Tampilkan foto 3 dari 3" [ref=e22]
+          - button "Foto berikutnya" [ref=e24]
+        - paragraph [ref=e27]: Foto 1 dari 3
+      - generic [ref=e28]:
+        - region "Satu tempat untuk pengajuan dan persetujuan karyawan." [ref=e29]:
+          - paragraph [ref=e30]: HRIS Kreasi
+          - heading "Satu tempat untuk pengajuan dan persetujuan karyawan." [level=1] [ref=e31]
+          - paragraph [ref=e32]: Ajukan cuti, izin, dan sakit, lalu pantau status persetujuan tanpa berpindah aplikasi.
+        - region "Pilih jalur masuk" [ref=e33]:
+          - heading "Pilih jalur masuk" [level=2] [ref=e34]
+          - link "Masuk Portal Karyawan Ajukan cuti dan izin, lalu pantau status persetujuan." [ref=e35] [cursor=pointer]:
+            - /url: http://127.0.0.1:8000/login
+            - generic [ref=e36]:
+              - generic [ref=e37]: Masuk Portal Karyawan
+              - generic [ref=e38]: Ajukan cuti dan izin, lalu pantau status persetujuan.
+          - link "Masuk Panel Admin Kelola pengajuan, saldo cuti, dan data karyawan." [ref=e41] [cursor=pointer]:
+            - /url: http://127.0.0.1:8000/admin/login
+            - generic [ref=e42]:
+              - generic [ref=e43]: Masuk Panel Admin
+              - generic [ref=e44]: Kelola pengajuan, saldo cuti, dan data karyawan.
+  - contentinfo [ref=e47]:
+    - generic [ref=e48]: © 2026 Kreasi Advertising

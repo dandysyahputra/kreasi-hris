@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'fullBleed' => false])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -32,7 +32,14 @@
         </header>
 
         {{-- flex-1 mengisi sisa tinggi layar; flex-col + justify-center memusatkan isi secara vertikal --}}
-        <main id="main-content" tabindex="-1" class="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <main
+            id="main-content"
+            tabindex="-1"
+            @class([
+                'mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-12' => ! $fullBleed,
+                'relative isolate flex w-full flex-1 flex-col' => $fullBleed,
+            ])
+        >
             {{ $slot }}
         </main>
 
