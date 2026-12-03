@@ -22,7 +22,7 @@ final class ApproveLeaveRequest
             actorUserId: $data->actorUserId,
             actorRole: $data->actorRole,
             decision: DecisionAction::Approved,
-            reason: null,
+            reason: $data->reason,
             confirmationNote: $data->confirmationNote,
         ));
     }

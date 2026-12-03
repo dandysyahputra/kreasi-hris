@@ -174,11 +174,15 @@ class LeaveRequestInfolist
             $html .= '<article class="rounded-lg border border-slate-200 p-3">';
             $html .= '<div class="flex flex-wrap items-center justify-between gap-2">';
             $html .= '<span class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium '.$badgeClass.'">'.e($decision->historyLabel()).'</span>';
-            $html .= '<time class="text-xs tabular-nums text-slate-500">'.e($decision->decidedAt->format('d M Y H:i')).'</time>';
+            $html .= '<time class="text-xs tabular-nums text-slate-500">'.e($decision->decidedAt->setTimezone((string) config('app.display_timezone'))->format('d M Y H:i')).'</time>';
             $html .= '</div>';
-            $html .= '<dl class="mt-3 grid gap-2 text-sm sm:grid-cols-3">';
-            $html .= '<div><dt class="font-medium text-slate-500">Oleh</dt><dd class="mt-0.5 text-slate-900">'.e($decision->actorName ?? 'Tidak dicatat').'</dd></div>';
-            $html .= '<div><dt class="font-medium text-slate-500">Alasan</dt><dd class="mt-0.5 text-slate-900">'.e($decision->reason ?? 'Tidak ada').'</dd></div>';
+            $html .= '<dl class="mt-3 grid gap-2 text-sm sm:grid-cols-2">';
+            $html .= '<div><dt class="font-medium text-slate-500">Oleh</dt><dd class="mt-0.5 text-slate-900">'.e($decision->actorName ?? $decision->actorRole->label()).'</dd></div>';
+            if ($decision->onBehalfOfEmployeeName !== null) {
+                $html .= '<div><dt class="font-medium text-slate-500">Atas nama atasan</dt><dd class="mt-0.5 text-slate-900">'.e($decision->onBehalfOfEmployeeName).'</dd></div>';
+            }
+            $reasonLabel = $decision->decision->value === 'approved' ? 'Catatan Persetujuan' : 'Alasan';
+            $html .= '<div><dt class="font-medium text-slate-500">'.e($reasonLabel).'</dt><dd class="mt-0.5 text-slate-900">'.e($decision->reason ?? 'Tidak ada').'</dd></div>';
             $html .= '<div><dt class="font-medium text-slate-500">Konfirmasi atasan</dt><dd class="mt-0.5 text-slate-900">'.e($decision->confirmationNote ?? 'Tidak ada').'</dd></div>';
             $html .= '</dl></article>';
         }

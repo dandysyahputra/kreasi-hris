@@ -91,4 +91,45 @@ class LeaveRequestResourceTest extends TestCase
             ->callAction('cancel', [], ['recordKey' => (string) $request->getKey()])
             ->assertHasActionErrors(['reason', 'confirmation_note']);
     }
+
+    public function test_super_admin_must_submit_a_valid_note_to_approve_a_fallback_request(): void
+    {
+        $superAdmin = User::factory()->superAdmin()->create();
+        $requester = Employee::factory()->create([
+            'is_active' => true,
+            'approver_id' => null,
+        ]);
+        $leaveType = LeaveType::factory()->create(['deducts_balance' => false]);
+        $request = LeaveRequest::factory()->create([
+            'employee_id' => $requester->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        Livewire::test(ViewLeaveRequest::class, ['record' => $request->getRouteKey()])
+            ->callAction('approve', [], ['recordKey' => (string) $request->getKey()])
+            ->assertHasActionErrors(['reason']);
+
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $request->id,
+            'status' => RequestStatus::Submitted->value,
+        ]);
+
+        Livewire::test(ViewLeaveRequest::class, ['record' => $request->getRouteKey()])
+            ->callAction(
+                'approve',
+                ['reason' => 'Disetujui sesuai kebijakan.'],
+                ['recordKey' => (string) $request->getKey()],
+            )
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('leave_request_decisions', [
+            'leave_request_id' => $request->id,
+            'decision' => 'approved',
+            'reason' => 'Disetujui sesuai kebijakan.',
+            'actor_user_id' => $superAdmin->id,
+        ]);
+    }
 }

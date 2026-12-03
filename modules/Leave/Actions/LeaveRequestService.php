@@ -366,6 +366,15 @@ final class LeaveRequestService implements LeaveRequestContract
         return array_map(fn ($model) => $this->decisions->toData($model), $models);
     }
 
+    /**
+     * @param  list<int>  $requestIds
+     * @return array<int, LeaveRequestDecisionData>
+     */
+    public function latestDecisionsFor(array $requestIds): array
+    {
+        return $this->decisions->latestForRequests($requestIds);
+    }
+
     public function decisionEligibility(int $requestId, int $actorUserId, UserRole $actorRole): LeaveDecisionEligibilityData
     {
         $request = $this->requests->find($requestId);

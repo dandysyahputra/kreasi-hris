@@ -6,6 +6,7 @@ namespace Modules\Leave\Actions;
 
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Modules\Employee\Contracts\EmployeeContract;
 use Modules\Leave\DTOs\LeaveRequestData;
 use Modules\Leave\DTOs\SubmitLeaveRequestData;
 use Modules\Leave\Enums\RequestStatus;
@@ -14,10 +15,17 @@ final class SaveLeaveRequestDraft
 {
     public function __construct(
         private readonly LeaveRequestRepository $requests,
+        private readonly EmployeeContract $employees,
     ) {}
 
     public function handle(SubmitLeaveRequestData $data, ?int $draftId = null): LeaveRequestData
     {
+        $actor = $this->employees->findByUserId($data->actorUserId);
+
+        if ($actor === null || ! $actor->isActive || $actor->id !== $data->employeeId) {
+            throw new InvalidArgumentException('Pengajuan harus diajukan oleh pemilik profil karyawan yang aktif.');
+        }
+
         if ($data->reason === '' || mb_strlen(trim($data->reason)) < 5) {
             throw new InvalidArgumentException('Alasan minimal 5 karakter.');
         }

@@ -295,9 +295,15 @@
                                 <dd class="mt-1 break-words font-medium text-slate-900">{{ $decision['actorName'] }}</dd>
                             </div>
                             <div>
-                                <dt class="text-xs text-slate-500">Alasan</dt>
+                                <dt class="text-xs text-slate-500">{{ $decision['reasonLabel'] }}</dt>
                                 <dd class="mt-1 whitespace-pre-wrap break-words text-slate-700">{{ $decision['reason'] }}</dd>
                             </div>
+                            @if ($decision['onBehalfOfEmployeeName'] !== null)
+                                <div>
+                                    <dt class="text-xs text-slate-500">Atas nama atasan</dt>
+                                    <dd class="mt-1 break-words text-slate-700">{{ $decision['onBehalfOfEmployeeName'] }}</dd>
+                                </div>
+                            @endif
                             <div class="sm:col-span-2">
                                 <dt class="text-xs text-slate-500">Catatan Konfirmasi Atasan</dt>
                                 <dd class="mt-1 whitespace-pre-wrap break-words text-slate-700">{{ $decision['confirmationNote'] }}</dd>

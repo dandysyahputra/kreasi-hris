@@ -33,7 +33,7 @@ final class LeaveTypeSeeder extends Seeder
                 'requires_arrival_time' => false,
                 'latest_arrival_time' => null,
                 'quota_limit' => null,
-                'quota_period' => QuotaPeriod::Year,
+                'quota_period' => null,
                 'is_active' => true,
             ],
             [

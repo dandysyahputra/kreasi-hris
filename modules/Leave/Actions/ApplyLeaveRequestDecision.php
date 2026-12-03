@@ -102,6 +102,14 @@ final class ApplyLeaveRequestDecision
 
     private function assertReason(DecisionCommand $command): void
     {
+        if ($command->decision === DecisionAction::Approved) {
+            if ($command->reason === null || mb_strlen(trim($command->reason)) < 5) {
+                throw new InvalidArgumentException('Catatan persetujuan wajib diisi minimal 5 karakter.');
+            }
+
+            return;
+        }
+
         if (! in_array($command->decision, [DecisionAction::Rejected, DecisionAction::Cancelled], true)) {
             return;
         }

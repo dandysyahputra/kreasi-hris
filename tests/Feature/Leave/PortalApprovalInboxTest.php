@@ -10,10 +10,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
+use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveRequest;
 use Modules\Leave\Models\LeaveType;
-use Modules\Leave\Contracts\LeaveRequestContract;
 use Tests\TestCase;
 
 class PortalApprovalInboxTest extends TestCase
@@ -134,6 +134,9 @@ class PortalApprovalInboxTest extends TestCase
             ->assertSee('Catatan Konfirmasi Atasan')
             ->assertSee('(wajib)')
             ->call('submitAction')
+            ->assertSee('Catatan persetujuan wajib diisi minimal 5 karakter.')
+            ->set('reason', 'Disetujui sesuai kebijakan.')
+            ->call('submitAction')
             ->assertSee('Catatan konfirmasi atasan wajib diisi.');
 
         $this->assertDatabaseHas('leave_requests', [
@@ -150,11 +153,12 @@ class PortalApprovalInboxTest extends TestCase
             'leave_request_id' => $request->id,
             'actor_role' => UserRole::Admin->value,
             'on_behalf_of_employee_id' => $approver->id,
+            'reason' => 'Disetujui sesuai kebijakan.',
             'confirmation_note' => 'Atasan dikonfirmasi melalui telepon.',
         ]);
     }
 
-    public function test_super_admin_can_approve_fallback_request_without_confirmation_note(): void
+    public function test_super_admin_must_enter_a_valid_approval_note_for_fallback_request(): void
     {
         $superAdmin = User::factory()->superAdmin()->create();
         $requester = Employee::factory()->create([
@@ -173,12 +177,20 @@ class PortalApprovalInboxTest extends TestCase
         Livewire::test(ApprovalInbox::class)
             ->call('openAction', $request->id, 'approve')
             ->assertDontSee('Catatan Konfirmasi Atasan')
+            ->assertSee('Catatan Persetujuan')
+            ->call('submitAction')
+            ->assertSee('Catatan persetujuan wajib diisi minimal 5 karakter.')
+            ->set('reason', 'abcd')
+            ->call('submitAction')
+            ->assertSee('Catatan persetujuan wajib diisi minimal 5 karakter.')
+            ->set('reason', 'Disetujui sesuai kebijakan.')
             ->call('submitAction')
             ->assertSee('berhasil disetujui');
 
         $this->assertDatabaseHas('leave_request_decisions', [
             'leave_request_id' => $request->id,
             'decision' => 'approved',
+            'reason' => 'Disetujui sesuai kebijakan.',
             'confirmation_note' => null,
             'on_behalf_of_employee_id' => null,
         ]);

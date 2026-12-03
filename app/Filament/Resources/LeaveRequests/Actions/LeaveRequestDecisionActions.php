@@ -30,13 +30,20 @@ final class LeaveRequestDecisionActions
                 ->color('success')
                 ->icon('heroicon-o-check-circle')
                 ->visible(fn (LeaveRequest $record): bool => self::canDecide($record) && self::isSubmitted($record))
-                ->form(fn (LeaveRequest $record): array => self::confirmationNoteFields($record))
+                ->form(fn (LeaveRequest $record): array => array_merge([
+                    Textarea::make('reason')
+                        ->label('Catatan Persetujuan')
+                        ->required()
+                        ->minLength(5)
+                        ->helperText('Wajib diisi minimal 5 karakter.'),
+                ], self::confirmationNoteFields($record)))
                 ->action(function (LeaveRequest $record, array $data): void {
                     app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
                         requestId: (int) $record->getKey(),
                         actorUserId: (int) Auth::id(),
                         actorRole: self::actorRole(),
                         confirmationNote: $data['confirmation_note'] ?? null,
+                        reason: $data['reason'],
                     ));
                     Notification::make()->title('Pengajuan disetujui')->success()->send();
                 }),

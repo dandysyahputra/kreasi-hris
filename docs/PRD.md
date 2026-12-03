@@ -114,7 +114,7 @@ Kreasi Advertising (±15 karyawan, 1 lokasi, tidak ada HR khusus) belum punya si
 - *Acceptance:* Given pengajuan disetujui, Then satu transaksi pemakaian tercatat; Given pengajuan yang sudah disetujui dibatalkan, Then transaksi pembalik tercatat.
 
 **R8. Persetujuan satu tahap**
-- Pengajuan dibuat langsung sebagai `submitted`. Status: `submitted`, `approved`, `rejected`, `cancelled`. Alasan wajib saat menolak.
+- Pengajuan dibuat langsung sebagai `submitted`. Status: `submitted`, `approved`, `rejected`, `cancelled`. Catatan persetujuan wajib minimal 5 karakter; alasan wajib saat menolak.
 - Pengajuan langsung ke `employees.approver_id`. Jika approver kosong atau sama dengan pemohon, pengajuan hanya jatuh ke super admin. Tidak ada eskalasi bertingkat dan tidak ada auto-approval.
 - **Pengganti atasan**: admin dapat memproses atas nama atasan dengan catatan wajib berisi siapa yang dihubungi dan lewat kanal apa; riwayat menandai "diproses admin atas nama atasan".
 - *Acceptance:* Given pengajuan menunggu atasan, When admin memproses tanpa catatan konfirmasi, Then ditolak sistem. Given pengajuan milik admin sendiri, Then admin tidak bisa menyetujuinya sendiri.
@@ -268,7 +268,7 @@ Satu minggu untuk satu orang yang bekerja dengan model gratis itu ambisius. Rili
 | D1b | `app/` memanggil logika bisnis modul hanya lewat Contract. `App\Filament`, `App\Policies`, dan `App\Providers` boleh mereferensi model modul untuk form, tabel, policy, dan binding. |
 | D2 | Hari kerja = Senin–Sabtu. Minggu dan tanggal dalam kalender libur bukan hari kerja. |
 | D3 | Pengajuan dibuat langsung sebagai `submitted`. Status: `submitted`, `approved`, `rejected`, `cancelled`. Tidak ada status draft untuk pengguna. |
-| D4 | Persetujuan satu tahap ke `employees.approver_id`. Admin hanya dapat memproses atas nama atasan dengan catatan wajib (siapa dihubungi, kanal apa). Tidak ada yang memutus pengajuan sendiri. Jika approver kosong atau pemohon sendiri, pengajuan jatuh ke super admin. Tanpa eskalasi berantai dan tanpa auto-approval. |
+| D4 | Persetujuan satu tahap ke `employees.approver_id`. Catatan persetujuan wajib minimal 5 karakter. Admin hanya dapat memproses atas nama atasan dengan catatan wajib (siapa dihubungi, kanal apa). Tidak ada yang memutus pengajuan sendiri. Jika approver kosong atau pemohon sendiri, pengajuan jatuh ke super admin. Tanpa eskalasi berantai dan tanpa auto-approval. |
 | D5 | Hanya tiga peran: `super_admin`, `admin`, `employee`. Tanpa Spatie permission dan tanpa peran HR. "Atasan" berasal dari relasi approver. |
 | D6 | MySQL, Filament 5, Livewire, shared hosting, queue `database`, cron `schedule:run` + `queue:work`, polling notifikasi. Tanpa Redis/Horizon/Reverb/proses jangka panjang. |
 | D7 | AI v1 hanya pengajuan lewat chat (P1). Asisten kebijakan/RAG adalah P2. |

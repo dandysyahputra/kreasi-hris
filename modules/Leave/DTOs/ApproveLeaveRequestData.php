@@ -13,5 +13,6 @@ final readonly class ApproveLeaveRequestData
         public int $actorUserId,
         public UserRole $actorRole,
         public ?string $confirmationNote = null,
+        public ?string $reason = null,
     ) {}
 }

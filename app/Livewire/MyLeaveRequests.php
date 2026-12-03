@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Employee\Contracts\EmployeeContract;
@@ -16,6 +17,7 @@ use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\DTOs\CancelLeaveRequestData;
 use Modules\Leave\DTOs\LeaveRequestData;
+use Modules\Leave\DTOs\LeaveRequestDecisionData;
 use Modules\Leave\Enums\RequestStatus;
 use Throwable;
 
@@ -23,8 +25,10 @@ final class MyLeaveRequests extends Component
 {
     use WithPagination;
 
+    #[Locked]
     public ?int $employeeId = null;
 
+    #[Locked]
     public string $employeeName = '';
 
     public string $statusFilter = '';
@@ -79,18 +83,15 @@ final class MyLeaveRequests extends Component
     #[Computed]
     public function requests(): LengthAwarePaginator
     {
-        if ($this->employeeId === null) {
-            return (new LengthAwarePaginator([], 0, 10))->withQueryString();
-        }
-
         $perPage = 10;
         $page = $this->getPage();
         $leaveTypeId = ctype_digit($this->leaveTypeFilter)
             ? (int) $this->leaveTypeFilter
             : null;
 
-        $pageData = app(LeaveRequestContract::class)->pageForEmployee(
-            employeeId: $this->employeeId,
+        $requests = app(LeaveRequestContract::class);
+        $pageData = $requests->pageForEmployee(
+            employeeId: $this->authenticatedEmployeeId(),
             page: $page,
             perPage: $perPage,
             status: $this->statusFilter !== '' ? $this->statusFilter : null,
@@ -99,8 +100,12 @@ final class MyLeaveRequests extends Component
             search: $this->searchFilter !== '' ? $this->searchFilter : null,
         );
 
+        $latestDecisions = $requests->latestDecisionsFor(
+            array_map(static fn (LeaveRequestData $request): int => $request->id, $pageData->items),
+        );
+
         $items = array_map(
-            fn (LeaveRequestData $data): array => $this->toRequestRow($data),
+            fn (LeaveRequestData $data): array => $this->toRequestRow($data, $latestDecisions[$data->id] ?? null),
             $pageData->items,
         );
 
@@ -134,13 +139,9 @@ final class MyLeaveRequests extends Component
     #[Computed]
     public function yearOptions(): array
     {
-        if ($this->employeeId === null) {
-            return [];
-        }
-
         $years = [];
 
-        foreach (app(LeaveRequestContract::class)->forEmployee($this->employeeId) as $data) {
+        foreach (app(LeaveRequestContract::class)->forEmployee($this->authenticatedEmployeeId()) as $data) {
             if ($data->submittedAt === null) {
                 continue;
             }
@@ -214,7 +215,7 @@ final class MyLeaveRequests extends Component
     /**
      * @return array<string, mixed>
      */
-    private function toRequestRow(LeaveRequestData $data): array
+    private function toRequestRow(LeaveRequestData $data, ?LeaveRequestDecisionData $latestDecision = null): array
     {
         return [
             'id' => $data->id,
@@ -231,7 +232,26 @@ final class MyLeaveRequests extends Component
             'submittedAt' => $data->submittedAt?->format('d M Y H:i') ?? '',
             'canCancel' => $data->status === RequestStatus::Submitted,
             'isDraft' => $data->status === RequestStatus::Draft,
+            'latestDecisionLabel' => $latestDecision?->historyLabel(),
+            'latestDecisionActorName' => $latestDecision?->actorName ?? $latestDecision?->actorRole->label(),
+            'latestDecisionAt' => $latestDecision?->decidedAt
+                ->setTimezone((string) config('app.display_timezone'))
+                ->format('d M Y H:i'),
+            'latestDecisionReason' => $latestDecision?->reason,
         ];
+    }
+
+    private function authenticatedEmployeeId(): int
+    {
+        $userId = Auth::id();
+
+        abort_if($userId === null, 403, 'Anda belum login.');
+
+        $employee = app(EmployeeContract::class)->findByUserId((int) $userId);
+
+        abort_unless($employee !== null && $employee->isActive, 403, 'Profil karyawan aktif tidak ditemukan.');
+
+        return $employee->id;
     }
 
     private function actorRole(): UserRole

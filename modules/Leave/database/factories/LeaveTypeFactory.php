@@ -50,7 +50,7 @@ class LeaveTypeFactory extends Factory
             'day_count_mode' => DayCountMode::WorkingDay,
             'deducts_balance' => true,
             'min_tenure_months' => 3,
-            'quota_period' => QuotaPeriod::Year,
+            'quota_period' => null,
         ]);
     }
 

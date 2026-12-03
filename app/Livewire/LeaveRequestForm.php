@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Modules\Document\Contracts\DocumentStore;
 use Modules\Document\DTOs\DocumentReference;
 use Modules\Employee\Contracts\EmployeeContract;
 use Modules\Employee\DTOs\EmployeeData;
+use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\Contracts\LeaveTypeContract;
 use Modules\Leave\DTOs\LeaveRequestPreviewData;
@@ -25,8 +27,7 @@ use Modules\Leave\DTOs\SubmitLeaveRequestData;
 use Modules\Leave\Enums\AttachmentRequirement;
 use Modules\Leave\Enums\DayCountMode;
 use Modules\Leave\Enums\LeaveUnit;
-use Modules\Identity\Enums\UserRole;
-use App\Models\User;
+use Modules\Leave\Enums\RequestStatus;
 use Throwable;
 use UnexpectedValueException;
 
@@ -34,10 +35,12 @@ final class LeaveRequestForm extends Component
 {
     use WithFileUploads;
 
+    #[Locked]
     public ?int $employeeId = null;
 
     public ?int $draftId = null;
 
+    #[Locked]
     public string $employeeName = '';
 
     public ?int $leaveTypeId = null;
@@ -102,7 +105,7 @@ final class LeaveRequestForm extends Component
                 $this->actorRole(),
             );
 
-            if ($draftRequest === null || $draftRequest->status !== \Modules\Leave\Enums\RequestStatus::Draft) {
+            if ($draftRequest === null || $draftRequest->status !== RequestStatus::Draft) {
                 abort(404);
             }
 
@@ -182,7 +185,6 @@ final class LeaveRequestForm extends Component
         session()->flash('leave_request_success', $this->successMessage);
         $this->redirect(route('leave-requests.show', ['leaveRequest' => $request->id]));
     }
-
 
     public function saveDraft(LeaveRequestContract $requests, DocumentStore $documents): void
     {
@@ -343,11 +345,11 @@ final class LeaveRequestForm extends Component
     #[Computed]
     public function eligibleBackups(): array
     {
-        if ($this->employeeId === null || $this->selectedType()?->requiresBackup !== true) {
+        if ($this->selectedType()?->requiresBackup !== true) {
             return [];
         }
 
-        return app(EmployeeContract::class)->eligibleBackupsFor($this->employeeId);
+        return app(EmployeeContract::class)->eligibleBackupsFor($this->authenticatedEmployee()->id);
     }
 
     #[Computed]
@@ -389,7 +391,7 @@ final class LeaveRequestForm extends Component
         $validDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->startDate) === 1
             && preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->endDate) === 1;
 
-        if ($this->employeeId === null || $this->leaveTypeId === null || ! $validDate) {
+        if ($this->leaveTypeId === null || ! $validDate) {
             return new LeaveRequestPreviewData(false, 0.0, null, null, null, null);
         }
 
@@ -479,7 +481,7 @@ final class LeaveRequestForm extends Component
             : null;
 
         return new SubmitLeaveRequestData(
-            employeeId: (int) $this->employeeId,
+            employeeId: $this->authenticatedEmployee()->id,
             leaveTypeId: (int) $this->leaveTypeId,
             startDate: CarbonImmutable::parse($this->startDate),
             endDate: CarbonImmutable::parse($this->endDate),
@@ -491,6 +493,19 @@ final class LeaveRequestForm extends Component
             backupIsApprover: $backupIsApprover,
             handoverNote: $requiresBackup && trim($this->handoverNote) !== '' ? trim($this->handoverNote) : null,
         );
+    }
+
+    private function authenticatedEmployee(): EmployeeData
+    {
+        $userId = Auth::id();
+
+        abort_if($userId === null, 403, 'Anda belum login.');
+
+        $employee = app(EmployeeContract::class)->findByUserId((int) $userId);
+
+        abort_unless($employee !== null && $employee->isActive, 403, 'Profil karyawan aktif tidak ditemukan.');
+
+        return $employee;
     }
 
     private function applyPreviewErrors(LeaveRequestPreviewData $preview): void

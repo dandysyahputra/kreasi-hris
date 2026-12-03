@@ -60,6 +60,19 @@ final class PortalAuthTest extends TestCase
             ->assertDontSee('Keluar');
     }
 
+    public function test_portal_login_has_an_accessible_password_visibility_toggle(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('id="password"', false)
+            ->assertSee('type="password"', false)
+            ->assertSee('x-bind:type="passwordVisible ? \'text\' : \'password\'"', false)
+            ->assertSee('type="button"', false)
+            ->assertSee('x-on:click="passwordVisible = !passwordVisible"', false)
+            ->assertSee('Tampilkan kata sandi', false)
+            ->assertSee('Sembunyikan kata sandi', false);
+    }
+
     public function test_employee_can_open_beranda(): void
     {
         $this->actingAs(User::factory()->create(['role' => UserRole::Employee]))

@@ -6,9 +6,9 @@ Public API (implemented): `Contracts\LeaveRequestContract`, `Contracts\LeaveBala
 
 Owns: Leave requests, leave types, balance entries, holidays, audit-log tables and models, and approval records (all private except the public API above).
 
-Depends on: Employee, Document, and Notification through Contracts/Events; Identity through `Enums\UserRole` for actor authorization.
+Depends on: Employee, Document, and Notification through Contracts/Events; Identity through `Enums\UserRole` for actor authorization and `Contracts\UserRecipientContract` for decision attribution.
 
-Key rules: Working days are Monday–Saturday minus holidays; Sunday is non-working. Balance is a ledger with an expiry entry before each new grant; no in-place balance updates. Requests are created as `submitted` (no user-facing draft). Backup eligibility and response use `LeaveRequestContract` and `EmployeeContract`; do not call internal Actions from the app shell. Approval is one step with immutable decisions, mandatory admin-on-behalf notes, no self-approval, and super admin fallback only. Overlapping requests are rejected. Annual entitlement previews are read-only and manual runs use the same idempotent grant action as the Artisan command. Holiday API sync is manual only and never overwrites manual rows. Store UTC; display from `config('app.display_timezone')`.
+Key rules: Working days are Monday–Saturday minus holidays; Sunday is non-working. Balance is a ledger with an expiry entry before each new grant; no in-place balance updates. Requests are created as `submitted` (no user-facing draft). Backup eligibility and response use `LeaveRequestContract` and `EmployeeContract`; do not call internal Actions from the app shell. Approval is one step with immutable decisions, mandatory approval notes of at least five characters, mandatory admin-on-behalf notes, no self-approval, and super admin fallback only. Overlapping requests are rejected. Annual entitlement previews are read-only and manual runs use the same idempotent grant action as the Artisan command. Holiday API sync is manual only and never overwrites manual rows. Store UTC; display from `config('app.display_timezone')`.
 
 How to test: `composer test -- --filter=Leave`
 

@@ -29,6 +29,20 @@ final class ValidateLeaveRequest
 
     public function handle(SubmitLeaveRequestData $data): LeaveRequestPreviewData
     {
+        $actor = $this->employees->findByUserId($data->actorUserId);
+
+        if ($actor === null || ! $actor->isActive || $actor->id !== $data->employeeId) {
+            return new LeaveRequestPreviewData(
+                valid: false,
+                days: 0.0,
+                balanceBefore: null,
+                balanceAfter: null,
+                quotaUsed: null,
+                quotaRemaining: null,
+                errors: ['formError' => 'Pengajuan harus diajukan oleh pemilik profil karyawan yang aktif.'],
+            );
+        }
+
         $leaveType = $this->leaveTypes->findActiveById($data->leaveTypeId);
 
         if ($leaveType === null) {

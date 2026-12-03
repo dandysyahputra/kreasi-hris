@@ -128,6 +128,12 @@ interface LeaveRequestContract
      */
     public function decisionsFor(int $requestId): array;
 
+    /**
+     * @param  list<int>  $requestIds
+     * @return array<int, LeaveRequestDecisionData>
+     */
+    public function latestDecisionsFor(array $requestIds): array;
+
     public function decisionEligibility(int $requestId, int $actorUserId, UserRole $actorRole): LeaveDecisionEligibilityData;
 
     public function monthlyQuotaFor(int $employeeId, int $leaveTypeId, ?CarbonImmutable $asOfDate = null): ?LeaveQuotaSummaryData;

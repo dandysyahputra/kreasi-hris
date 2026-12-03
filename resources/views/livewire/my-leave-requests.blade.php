@@ -108,6 +108,22 @@
                     </p>
                     <p class="mt-2 text-sm font-medium tabular-nums text-slate-900">{{ $request['daysLabel'] }}</p>
                     <p class="mt-1 text-xs text-slate-500">Diajukan: {{ $request['submittedAt'] }}</p>
+                    @if ($request['latestDecisionLabel'] !== null)
+                        <div class="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+                            <p class="font-semibold text-slate-900">{{ $request['latestDecisionLabel'] }}</p>
+                            <p class="mt-1">
+                                Oleh {{ $request['latestDecisionActorName'] ?? 'Tidak tersedia' }}
+                                pada {{ $request['latestDecisionAt'] }}
+                            </p>
+                            @if ($request['latestDecisionReason'] !== null)
+                                <p class="mt-2 whitespace-pre-wrap break-words">
+                                    Catatan: {{ $request['latestDecisionReason'] }}
+                                </p>
+                            @endif
+                        </div>
+                    @elseif (! $request['isDraft'])
+                        <p class="mt-2 text-xs text-slate-500">Belum ada keputusan.</p>
+                    @endif
 
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         @if ($request['isDraft'])

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Modules\Employee\Models\Employee;
 use Modules\Leave\Contracts\LeaveRequestContract;
+use Modules\Leave\Database\Seeders\LeaveTypeSeeder;
 use Modules\Leave\DTOs\SubmitLeaveRequestData;
 use Modules\Leave\Enums\AttachmentRequirement;
 use Modules\Leave\Enums\DayCountMode;
@@ -62,6 +63,59 @@ class SubmitLeaveRequestTest extends TestCase
             'action' => 'leave_request.submitted',
             'auditable_type' => LeaveRequest::class,
             'auditable_id' => $request->id,
+        ]);
+    }
+
+    public function test_annual_leave_factory_type_can_be_submitted_against_ledger_balance(): void
+    {
+        $employee = Employee::factory()->create(['join_date' => '2026-01-01']);
+        $leaveType = LeaveType::factory()->annual()->create();
+        LeaveBalanceEntry::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'entry_type' => LeaveBalanceEntryType::Accrual,
+            'amount_days' => 6.00,
+            'effective_date' => '2026-01-01',
+        ]);
+
+        $request = $this->app->make(LeaveRequestContract::class)->submit(
+            $this->submitData($employee, $leaveType),
+        );
+
+        $this->assertSame(3.0, $request->days);
+        $this->assertSame(RequestStatus::Submitted, $request->status);
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $request->id,
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted->value,
+        ]);
+    }
+
+    public function test_seeded_annual_leave_type_can_be_submitted_against_ledger_balance(): void
+    {
+        $this->app->make(LeaveTypeSeeder::class)->run();
+        $employee = Employee::factory()->create(['join_date' => '2026-01-01']);
+        $leaveType = LeaveType::query()->where('code', 'ANNUAL_LEAVE')->firstOrFail();
+        LeaveBalanceEntry::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'entry_type' => LeaveBalanceEntryType::Accrual,
+            'amount_days' => 6.00,
+            'effective_date' => '2026-01-01',
+        ]);
+
+        $request = $this->app->make(LeaveRequestContract::class)->submit(
+            $this->submitData($employee, $leaveType),
+        );
+
+        $this->assertSame(3.0, $request->days);
+        $this->assertSame(RequestStatus::Submitted, $request->status);
+        $this->assertDatabaseHas('leave_requests', [
+            'id' => $request->id,
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveType->id,
+            'status' => RequestStatus::Submitted->value,
         ]);
     }
 
@@ -169,6 +223,49 @@ class SubmitLeaveRequestTest extends TestCase
         $this->assertSame(7.0, $preview->balanceAfter);
         $this->assertSame(0.0, $preview->quotaUsed);
         $this->assertSame(2.0, $preview->quotaRemaining);
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_employee_cannot_preview_or_submit_a_request_for_another_employee(): void
+    {
+        $owner = Employee::factory()->create();
+        $actor = Employee::factory()->create();
+        $leaveType = $this->createLeaveType();
+        $requests = $this->app->make(LeaveRequestContract::class);
+        $data = $this->submitData(
+            $owner,
+            $leaveType,
+            actorUserId: (int) $actor->user_id,
+        );
+
+        $preview = $requests->preview($data);
+
+        $this->assertFalse($preview->valid);
+        $this->assertSame(
+            'Pengajuan harus diajukan oleh pemilik profil karyawan yang aktif.',
+            $preview->errors['formError'] ?? null,
+        );
+
+        expect(fn (): mixed => $requests->submit($data))
+            ->toThrow(InvalidArgumentException::class, 'Pengajuan harus diajukan oleh pemilik profil karyawan yang aktif.');
+
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_employee_cannot_save_a_draft_for_another_employee(): void
+    {
+        $owner = Employee::factory()->create();
+        $actor = Employee::factory()->create();
+        $leaveType = $this->createLeaveType();
+        $data = $this->submitData(
+            $owner,
+            $leaveType,
+            actorUserId: (int) $actor->user_id,
+        );
+
+        expect(fn (): mixed => $this->app->make(LeaveRequestContract::class)->saveDraft($data))
+            ->toThrow(InvalidArgumentException::class, 'Pengajuan harus diajukan oleh pemilik profil karyawan yang aktif.');
+
         $this->assertDatabaseCount('leave_requests', 0);
     }
 
@@ -488,6 +585,7 @@ class SubmitLeaveRequestTest extends TestCase
         string $startDate = '2026-12-04',
         string $endDate = '2026-12-07',
         ?string $arrivalTime = null,
+        ?int $actorUserId = null,
     ): SubmitLeaveRequestData {
         return new SubmitLeaveRequestData(
             employeeId: (int) $employee->getKey(),
@@ -496,7 +594,7 @@ class SubmitLeaveRequestTest extends TestCase
             endDate: CarbonImmutable::parse($endDate),
             reason: 'Keperluan keluarga',
             attachmentDocumentId: null,
-            actorUserId: (int) $employee->user_id,
+            actorUserId: $actorUserId ?? (int) $employee->user_id,
             arrivalTime: $arrivalTime,
         );
     }

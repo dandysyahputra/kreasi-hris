@@ -15,8 +15,8 @@ use Modules\Leave\Contracts\LeaveRequestContract;
 use Modules\Leave\DTOs\ApproveLeaveRequestData;
 use Modules\Leave\DTOs\CancelLeaveRequestData;
 use Modules\Leave\DTOs\RejectLeaveRequestData;
-use UnexpectedValueException;
 use Throwable;
+use UnexpectedValueException;
 
 final class ApprovalInbox extends Component
 {
@@ -196,6 +196,12 @@ final class ApprovalInbox extends Component
 
         try {
             if ($this->actionType === 'approve') {
+                if (mb_strlen(trim($this->reason)) < 5) {
+                    $this->formError = 'Catatan persetujuan wajib diisi minimal 5 karakter.';
+
+                    return;
+                }
+
                 if ($eligibility->requiresOnBehalfNote && trim($this->confirmationNote ?? '') === '') {
                     $this->formError = 'Catatan konfirmasi atasan wajib diisi.';
 
@@ -206,6 +212,7 @@ final class ApprovalInbox extends Component
                     requestId: (int) $this->selectedRequestId,
                     actorUserId: $userId,
                     actorRole: $role,
+                    reason: trim($this->reason),
                     confirmationNote: trim($this->confirmationNote ?? ''),
                 ));
                 $this->successMessage = 'Pengajuan #'.$this->selectedRequestId.' berhasil disetujui.';

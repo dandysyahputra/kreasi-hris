@@ -21,8 +21,8 @@ use Modules\Leave\DTOs\LeaveRequestData;
 use Modules\Leave\DTOs\LeaveRequestDecisionData;
 use Modules\Leave\Enums\BackupStatus;
 use Modules\Leave\Enums\RequestStatus;
-use UnexpectedValueException;
 use Throwable;
+use UnexpectedValueException;
 
 final class LeaveRequestDetail extends Component
 {
@@ -361,10 +361,14 @@ final class LeaveRequestDetail extends Component
     private function toDecisionArray(LeaveRequestDecisionData $decision): array
     {
         return [
-            'decidedAt' => $decision->decidedAt->format('d M Y H:i'),
+            'decidedAt' => $decision->decidedAt
+                ->setTimezone((string) config('app.display_timezone'))
+                ->format('d M Y H:i'),
             'actionLabel' => $decision->historyLabel(),
             'decisionValue' => $decision->decision->value,
-            'actorName' => $decision->actorName,
+            'actorName' => $decision->actorName ?? $decision->actorRole->label(),
+            'onBehalfOfEmployeeName' => $decision->onBehalfOfEmployeeName,
+            'reasonLabel' => $decision->decision->value === 'approved' ? 'Catatan Persetujuan' : 'Alasan',
             'reason' => $decision->reason ?? '-',
             'confirmationNote' => $decision->confirmationNote ?? '-',
         ];

@@ -160,7 +160,21 @@
                     Pengajuan #{{ $selectedRequestId }}
                 </p>
 
-                @if ($actionType === 'reject')
+                @if ($actionType === 'approve')
+                    <div class="mt-4">
+                        <label for="reason" class="block text-sm font-medium text-slate-800">
+                            Catatan Persetujuan <span class="text-red-700">(wajib, minimal 5 karakter)</span>
+                        </label>
+                        <textarea
+                            id="reason"
+                            rows="3"
+                            wire:model="reason"
+                            minlength="5"
+                            class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                            placeholder="Tuliskan pertimbangan persetujuan…"
+                        ></textarea>
+                    </div>
+                @elseif ($actionType === 'reject')
                     <div class="mt-4">
                         <label for="reason" class="block text-sm font-medium text-slate-800">Alasan <span class="text-red-700">(wajib)</span></label>
                         <textarea

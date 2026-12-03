@@ -15,6 +15,7 @@ use Modules\Document\Models\Document;
 use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Contracts\LeaveRequestContract;
+use Modules\Leave\DTOs\ApproveLeaveRequestData;
 use Modules\Leave\DTOs\RejectLeaveRequestData;
 use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveRequest;
@@ -72,6 +73,32 @@ class PortalLeaveRequestsTest extends TestCase
         Livewire::test(MyLeaveRequests::class)
             ->assertSee('Cuti Saya 1')
             ->assertDontSee('Cuti Orang Lain');
+    }
+
+    public function test_employee_sees_latest_decision_actor_and_time_in_request_list(): void
+    {
+        [$user, $employee] = $this->makeEmployee();
+        $superAdmin = User::factory()->superAdmin()->create(['name' => 'Rina Super Admin']);
+        $type = LeaveType::factory()->create(['deducts_balance' => false]);
+        $request = $this->createRequest($employee, $type, [
+            'status' => RequestStatus::Submitted,
+            'submitted_at' => '2026-11-30 09:00:00',
+        ]);
+
+        app(LeaveRequestContract::class)->approve(new ApproveLeaveRequestData(
+            requestId: $request->id,
+            actorUserId: $superAdmin->id,
+            actorRole: UserRole::SuperAdmin,
+            reason: 'Disetujui sesuai kebijakan.',
+        ));
+
+        $this->actingAs($user);
+
+        Livewire::test(MyLeaveRequests::class)
+            ->assertSee('Disetujui')
+            ->assertSee('Rina Super Admin')
+            ->assertSee('01 Dec 2026')
+            ->assertSee('Disetujui sesuai kebijakan.');
     }
 
     public function test_unauthenticated_user_gets_403_or_redirect(): void

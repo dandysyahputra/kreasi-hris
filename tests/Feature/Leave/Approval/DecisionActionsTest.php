@@ -83,6 +83,7 @@ test('assigned approver can approve and usage ledger is recorded once', function
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     ));
 
     expect($decision->decision)->toBe(DecisionAction::Approved)
@@ -124,6 +125,23 @@ test('assigned approver can approve and usage ledger is recorded once', function
         ->and(fn (): bool => $storedDecision->delete())->toThrow(LogicException::class);
 });
 
+test('approval requires a decision note with at least five non-whitespace characters', function (): void {
+    $fixture = approvalDecisionFixture(UserRole::Employee);
+    $contract = app(LeaveRequestContract::class);
+
+    foreach ([null, '    ', 'abcd'] as $reason) {
+        expect(fn (): mixed => $contract->approve(new ApproveLeaveRequestData(
+            requestId: $fixture['request']->id,
+            actorUserId: $fixture['approverUser']->id,
+            actorRole: UserRole::Employee,
+            reason: $reason,
+        )))->toThrow(InvalidArgumentException::class, 'Catatan persetujuan wajib diisi minimal 5 karakter.');
+    }
+
+    expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
+        ->and(LeaveRequestDecision::query()->count())->toBe(0);
+});
+
 test('admin on behalf of an approver requires a confirmation note', function (): void {
     $fixture = approvalDecisionFixture(UserRole::Admin);
     $contract = app(LeaveRequestContract::class);
@@ -131,6 +149,7 @@ test('admin on behalf of an approver requires a confirmation note', function ():
         requestId: $fixture['request']->id,
         actorUserId: $fixture['actorUser']->id,
         actorRole: UserRole::Admin,
+        reason: 'Disetujui oleh admin.',
     );
 
     expect(fn (): mixed => $contract->approve($data))->toThrow(InvalidArgumentException::class, 'Catatan konfirmasi wajib');
@@ -139,6 +158,7 @@ test('admin on behalf of an approver requires a confirmation note', function ():
         requestId: $fixture['request']->id,
         actorUserId: $fixture['actorUser']->id,
         actorRole: UserRole::Admin,
+        reason: 'Disetujui oleh admin.',
         confirmationNote: 'HR menghubungi atasan via WhatsApp.',
     ));
 
@@ -159,6 +179,7 @@ test('admin cannot decide without an approver but super admin fallback can', fun
         requestId: $fixture['request']->id,
         actorUserId: $fixture['actorUser']->id,
         actorRole: UserRole::Admin,
+        reason: 'Disetujui oleh admin.',
     );
 
     expect(fn (): mixed => $contract->approve($data))->toThrow(InvalidArgumentException::class, 'tidak memiliki izin');
@@ -169,6 +190,7 @@ test('admin cannot decide without an approver but super admin fallback can', fun
         requestId: $fixture['request']->id,
         actorUserId: $superAdminUser->id,
         actorRole: UserRole::SuperAdmin,
+        reason: 'Disetujui oleh Super Admin.',
     ));
 
     expect($decision->onBehalfOfEmployeeId)->toBeNull()
@@ -183,6 +205,7 @@ test('requester cannot approve own request even as super admin', function (): vo
         requestId: $fixture['request']->id,
         actorUserId: $fixture['actorUser']->id,
         actorRole: UserRole::SuperAdmin,
+        reason: 'Disetujui oleh Super Admin.',
     )))->toThrow(InvalidArgumentException::class, 'tidak memiliki izin');
 
     expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted);
@@ -196,6 +219,7 @@ test('R8 admin cannot decide own request', function (): void {
         requestId: $fixture['request']->id,
         actorUserId: $fixture['actorUser']->id,
         actorRole: UserRole::Admin,
+        reason: 'Disetujui oleh admin.',
     )))->toThrow(InvalidArgumentException::class, 'tidak memiliki izin');
 
     expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
@@ -213,6 +237,7 @@ test('R4_non_deducting_leave_type_approval_and_cancellation_post_no_ledger_entri
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     ));
 
     expect(LeaveBalanceEntry::query()
@@ -252,6 +277,7 @@ test('approval rechecks balance inside the transaction', function (): void {
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     )))->toThrow(InvalidArgumentException::class, 'Saldo cuti tidak mencukupi saat persetujuan');
 
     expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
@@ -274,6 +300,7 @@ test('approval rechecks overlap with another submitted or approved request', fun
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     )))->toThrow(InvalidArgumentException::class, 'bertabrakan');
 
     expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
@@ -291,6 +318,7 @@ test('approval rejects an inactive leave type and inactive approver', function (
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     )))->toThrow(InvalidArgumentException::class, 'Jenis pengajuan tidak aktif');
 
     expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted);
@@ -302,6 +330,7 @@ test('approval rejects an inactive leave type and inactive approver', function (
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     )))->toThrow(InvalidArgumentException::class, 'tidak memiliki izin');
 
     expect($fixture['request']->fresh()->status)->toBe(RequestStatus::Submitted)
@@ -355,6 +384,7 @@ test('requester can cancel own submitted request but cannot approve it afterward
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     )))->toThrow(InvalidArgumentException::class, 'Transisi status tidak diizinkan');
 
     Event::assertDispatched(LeaveRequestCancelled::class);
@@ -368,6 +398,7 @@ test('cancelling an approved request reverses the usage entry', function (): voi
         requestId: $fixture['request']->id,
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
+        reason: 'Disetujui oleh atasan.',
     ));
 
     $contract->cancel(new CancelLeaveRequestData(
