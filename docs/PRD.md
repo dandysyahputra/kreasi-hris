@@ -80,9 +80,9 @@ Kreasi Advertising (±15 karyawan, 1 lokasi, tidak ada HR khusus) belum punya si
 ### P0 — wajib untuk pilot
 
 **R1. Autentikasi dan peran**
-- Login email + password lewat portal, tanpa pendaftaran mandiri. Akun dibuat admin; reset password lewat email tersedia untuk ketiga peran.
+- Satu halaman login email + password dipakai employee, admin, dan super admin, tanpa pendaftaran mandiri. Akun dibuat admin; reset password lewat email tersedia untuk ketiga peran.
 - Peran: `super_admin`, `admin`, `employee` (enum `Modules\Identity\Enums\UserRole`; tidak perlu package permission). Tidak ada peran HR; "Atasan" adalah relasi `approver`, bukan peran.
-- Root `/` mengarahkan employee ke `/pengajuan`, admin/super admin ke `/admin`, guest ke halaman login portal.
+- Tamu melihat satu tombol login bersama di root `/`; login mengarahkan pengguna ke portal atau panel admin sesuai peran. Guest yang membuka panel admin juga memakai halaman login bersama.
 - *Acceptance:* Given karyawan biasa, When membuka panel admin, Then ditolak (403). Given pengajuan milik karyawan lain yang bukan anak buahnya, When atasan lain mencoba membuka, Then ditolak.
 
 **R2. Data karyawan**

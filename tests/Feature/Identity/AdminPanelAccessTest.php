@@ -124,12 +124,16 @@ final class AdminPanelAccessTest extends TestCase
             ->assertSee('Keluar');
     }
 
-    public function test_guest_is_redirected_to_admin_login(): void
+    public function test_guest_uses_the_shared_login_form_for_admin_panel_access(): void
     {
         $this->get('/admin')
             ->assertRedirect('/admin/login');
 
-        $this->get('/admin/login')
-            ->assertOk();
+        $this->get(route('filament.admin.auth.login'))
+            ->assertRedirect(route('login'));
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Masuk');
     }
 }

@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Models\User;
 use Modules\Employee\Models\Employee;
 
-it('shows both sign-in entry points on the landing page', function (): void {
+it('offers one shared sign-in entry point on the landing page', function (): void {
     $page = visit('/');
 
-    $page->assertSee('Masuk Portal Karyawan')
-        ->assertSee('Masuk Panel Admin');
+    $page->assertSee('Masuk HRIS')
+        ->assertDontSee('Masuk Panel Admin')
+        ->click('a[href="/login"]')
+        ->assertUrlIs('/login')
+        ->assertSee('Gunakan akun Kreasi Advertising Anda.');
 });
 
 it('allows an employee to sign in through the browser', function (): void {

@@ -25,14 +25,15 @@ final class PortalAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_sees_landing_page_with_two_entry_points(): void
+    public function test_guest_sees_one_shared_sign_in_entry_point(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Masuk Portal Karyawan')
-            ->assertSee('Masuk Panel Admin')
-            ->assertSee(route('login'), false)
-            ->assertSee(route('filament.admin.auth.login'), false)
+            ->assertSee('Masuk HRIS')
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertDontSee('Masuk Portal Karyawan')
+            ->assertDontSee('Masuk Panel Admin')
+            ->assertDontSee(route('filament.admin.auth.login'), false)
             ->assertDontSee('type="password"', false)
             ->assertDontSee('Daftar')
             ->assertDontSee('Registrasi')
@@ -120,7 +121,7 @@ final class PortalAuthTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_admin_and_super_admin_can_log_in_through_portal(): void
+    public function test_admin_and_super_admin_can_log_in_through_the_shared_form(): void
     {
         foreach ([UserRole::Admin, UserRole::SuperAdmin] as $role) {
             $user = User::factory()->create(['role' => $role]);
