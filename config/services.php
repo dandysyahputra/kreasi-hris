@@ -35,6 +35,16 @@ return [
         ],
     ],
 
+    'ai' => [
+        'prefill_provider' => env('AI_PREFILL_PROVIDER', 'local'),
+    ],
+
+    'opencode' => [
+        'api_key' => env('OPENCODE_API_KEY'),
+        'endpoint' => env('OPENCODE_API_ENDPOINT', 'https://opencode.ai/inference/openai/v1/chat/completions'),
+        'model' => env('OPENCODE_MODEL', 'big-pickle'),
+    ],
+
     'libur' => [
         'url' => env('LIBUR_API_URL', 'https://use.apiindonesia.id/api/v1/libur'),
         'key' => env('LIBUR_API_KEY'),

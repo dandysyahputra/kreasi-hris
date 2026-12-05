@@ -23,14 +23,14 @@ final class DeleteLeaveRequestDraft
             $draft = $this->requests->findForUpdate($draftId);
 
             if ($draft === null) {
-                throw new InvalidArgumentException('Draft tidak ditemukan.');
+                throw new InvalidArgumentException('Draf tidak ditemukan.');
             }
 
             $request = $this->requests->toData($draft);
             $employee = $this->employees->findByUserId($actorUserId);
 
             if ($employee === null || $employee->id !== $request->employeeId || $request->status->value !== 'draft') {
-                throw new InvalidArgumentException('Draft tidak dapat dihapus.');
+                throw new InvalidArgumentException('Draf tidak dapat dihapus.');
             }
 
             if ($request->attachmentDocumentId !== null) {

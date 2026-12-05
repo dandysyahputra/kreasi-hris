@@ -23,11 +23,11 @@ final class ReassignLeaveApprover
         $reason = trim($data->reason);
 
         if ($reason === '') {
-            throw new InvalidArgumentException('Alasan penugasan ulang wajib diisi.');
+            throw new InvalidArgumentException('Alasan penggantian atasan wajib diisi.');
         }
 
         if (! $data->actorRole->isAdmin()) {
-            throw new InvalidArgumentException('Anda tidak memiliki izin untuk mengganti approver.');
+            throw new InvalidArgumentException('Anda tidak memiliki izin untuk mengganti atasan pengajuan.');
         }
 
         DB::transaction(function () use ($data, $reason): void {
@@ -41,7 +41,7 @@ final class ReassignLeaveApprover
             $status = $status instanceof RequestStatus ? $status : RequestStatus::tryFrom((string) $status);
 
             if ($status !== RequestStatus::Submitted) {
-                throw new InvalidArgumentException('Approver hanya dapat diganti untuk pengajuan yang sedang diajukan.');
+                throw new InvalidArgumentException('Atasan hanya dapat diganti sebelum keputusan diberikan.');
             }
 
             $employeeId = (int) $request->getAttribute('employee_id');
@@ -49,19 +49,19 @@ final class ReassignLeaveApprover
             $newApprover = $this->employees->findById($data->newApproverEmployeeId);
 
             if ($requester === null) {
-                throw new InvalidArgumentException('Data pemohon tidak ditemukan.');
+                throw new InvalidArgumentException('Informasi pemohon tidak tersedia. Muat ulang halaman, lalu hubungi admin jika masalah berlanjut.');
             }
 
             if ($newApprover === null || ! $newApprover->isActive) {
-                throw new InvalidArgumentException('Approver baru harus karyawan aktif.');
+                throw new InvalidArgumentException('Pilih atasan yang masih aktif.');
             }
 
             if ($newApprover->id === $requester->id) {
-                throw new InvalidArgumentException('Approver baru tidak boleh pemohon.');
+                throw new InvalidArgumentException('Pemohon tidak dapat menjadi atasannya sendiri.');
             }
 
             if ($requester->approverId === $newApprover->id) {
-                throw new InvalidArgumentException('Approver baru sama dengan penugasan lama.');
+                throw new InvalidArgumentException('Karyawan tersebut sudah menjadi atasan pemohon.');
             }
 
             $before = [

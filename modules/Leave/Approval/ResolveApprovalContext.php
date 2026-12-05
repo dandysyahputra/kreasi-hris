@@ -18,7 +18,7 @@ final class ResolveApprovalContext
         $requester = $this->employees->findById($request->employeeId);
 
         if ($requester === null) {
-            throw new UnexpectedValueException('Data karyawan pemohon tidak ditemukan.');
+            throw new UnexpectedValueException('Informasi pemohon tidak tersedia. Muat ulang halaman, lalu hubungi admin jika masalah berlanjut.');
         }
 
         $assignedApprover = null;

@@ -14,7 +14,10 @@ final class LocalLeaveRequestPrefillProvider implements AiLeaveRequestPrefillCon
         private readonly RedactAiPrefillInput $redactor,
     ) {}
 
-    public function prefill(string $message, string $today): AiLeaveRequestPrefillData
+    /**
+     * @param  list<array{code: string, name: string}>  $availableLeaveTypes
+     */
+    public function prefill(string $message, string $today, array $availableLeaveTypes = []): AiLeaveRequestPrefillData
     {
         $message = mb_strtolower($this->redactor->handle($message));
         $parsedToday = CarbonImmutable::createFromFormat('!Y-m-d', $today);

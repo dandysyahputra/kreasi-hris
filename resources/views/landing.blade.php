@@ -245,14 +245,14 @@
         </section>
 
         <div class="relative z-10 mx-auto w-full max-w-5xl">
-            <div class="rounded-2xl border border-white/60 bg-white/80 p-5 shadow-2xl backdrop-blur-lg sm:rounded-3xl sm:p-8">
+            <div class="rounded-2xl border border-white/70 bg-white/55 p-5 shadow-2xl backdrop-blur-2xl sm:rounded-3xl sm:p-8">
                 <div class="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
                     <section aria-labelledby="landing-title">
-                        <p class="text-xs font-semibold tracking-[0.2em] text-indigo-700 uppercase">HRIS Kreasi</p>
-                        <h1 id="landing-title" class="mt-3 text-3xl font-semibold tracking-tight text-balance text-slate-900 sm:text-4xl">
+                        <p class="text-xs font-semibold tracking-[0.2em] text-indigo-950 uppercase">HRIS Kreasi</p>
+                        <h1 id="landing-title" class="mt-3 text-3xl font-semibold tracking-tight text-balance text-slate-950 sm:text-4xl">
                             Satu tempat untuk pengajuan dan persetujuan karyawan.
                         </h1>
-                        <p class="mt-4 max-w-xl text-base text-slate-600">
+                        <p class="mt-4 max-w-xl text-base text-slate-950">
                             Ajukan cuti, izin, dan sakit, lalu pantau status persetujuan tanpa berpindah aplikasi.
                         </p>
                     </section>
@@ -262,13 +262,13 @@
 
                         <a
                             href="{{ route('login') }}"
-                            class="group flex min-h-24 items-start justify-between gap-4 rounded-2xl bg-indigo-700 p-5 text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:p-6"
+                            class="group flex min-h-24 items-start justify-between gap-4 rounded-2xl border border-slate-800/60 bg-white/15 p-5 text-slate-950 transition-colors hover:bg-white/35 focus-visible:ring-2 focus-visible:ring-indigo-700 focus-visible:ring-offset-2 focus-visible:ring-offset-white sm:p-6"
                         >
                             <span>
                                 <span class="block text-base font-semibold">Masuk HRIS</span>
-                                <span class="mt-1 block text-sm text-indigo-100">Gunakan akun Kreasi Advertising Anda. Sistem mengarahkan Anda ke portal atau panel sesuai peran.</span>
+                                <span class="mt-1 block text-sm text-slate-950">Gunakan akun Kreasi Advertising Anda. Sistem mengarahkan Anda ke portal atau panel sesuai peran.</span>
                             </span>
-                            <svg aria-hidden="true" class="mt-1 h-5 w-5 shrink-0 text-indigo-200 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" class="mt-1 h-5 w-5 shrink-0 text-indigo-800 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path d="M5 12h14m-5-5 5 5-5 5" stroke-linecap="round" stroke-linejoin="round" />
                             </svg>
                         </a>

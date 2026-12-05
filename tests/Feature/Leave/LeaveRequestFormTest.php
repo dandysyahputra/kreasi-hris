@@ -21,10 +21,10 @@ use Modules\Leave\Enums\DayCountMode;
 use Modules\Leave\Enums\LeaveBalanceEntryType;
 use Modules\Leave\Enums\LeaveUnit;
 use Modules\Leave\Enums\QuotaPeriod;
+use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveBalanceEntry;
 use Modules\Leave\Models\LeaveRequest;
 use Modules\Leave\Models\LeaveType;
-use Modules\Leave\Enums\RequestStatus;
 use Tests\TestCase;
 use UnexpectedValueException;
 
@@ -67,6 +67,36 @@ class LeaveRequestFormTest extends TestCase
 
         $this->assertDatabaseCount('leave_requests', 0);
         $this->assertSame($employee->id, $employee->id);
+    }
+
+    public function test_ai_prefill_shows_the_leave_preview_without_submitting_the_request(): void
+    {
+        $employee = $this->actingEmployee(['join_date' => '2020-01-01']);
+        $annualLeave = LeaveType::factory()->annual()->create();
+
+        LeaveBalanceEntry::factory()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => $annualLeave->id,
+            'amount_days' => 12,
+            'effective_date' => '2026-11-30',
+            'reference_type' => 'test',
+            'reference_id' => 'ai-preview',
+        ]);
+
+        session()->flash('ai_prefill', [
+            'leaveTypeId' => $annualLeave->id,
+            'startDate' => '2026-12-15',
+            'endDate' => '2026-12-17',
+        ]);
+
+        Livewire::test(LeaveRequestForm::class)
+            ->assertSee('Cuti Tahunan')
+            ->assertSee('Hari Kerja')
+            ->assertSee('3 Hari')
+            ->assertSee('Sisa Saldo Setelah Pengajuan')
+            ->assertSee('9.00 hari');
+
+        $this->assertDatabaseCount('leave_requests', 0);
     }
 
     public function test_authenticated_employee_can_open_the_form_page(): void
@@ -124,7 +154,7 @@ class LeaveRequestFormTest extends TestCase
             ->set('reason', 'Keperluan keluarga')
             ->call('save')
             ->assertHasErrors('backupSelection')
-            ->assertSee('Pilih pengganti atau pilih Dikover atasan langsung.');
+            ->assertSee('Pilih rekan kerja sebagai pengganti atau pilih atasan langsung.');
 
         $this->assertDatabaseCount('leave_requests', 0);
     }
@@ -154,7 +184,7 @@ class LeaveRequestFormTest extends TestCase
         Livewire::test(LeaveRequestForm::class)
             ->set('leaveTypeId', $leaveType->id)
             ->assertSee('Tidak ada rekan kerja yang memenuhi syarat')
-            ->assertSee('Dikover atasan langsung')
+            ->assertSee('Atasan langsung akan menjadi pengganti Anda.')
             ->set('backupSelection', 'approver')
             ->set('handoverNote', 'Berikan pekerjaan aktif kepada atasan.')
             ->set('startDate', '2026-12-04')
@@ -343,7 +373,7 @@ class LeaveRequestFormTest extends TestCase
 
         $component
             ->call('submitDraft')
-            ->assertSet('formError', 'Draft sudah dikirim atau tidak dapat dikirim lagi.');
+            ->assertSet('formError', 'Draf sudah dikirim atau tidak dapat dikirim lagi.');
 
         $this->assertDatabaseCount('leave_requests', 1);
 

@@ -203,7 +203,7 @@ final class MyLeaveRequests extends Component
             $this->successMessage = 'Pengajuan #'.$requestId.' berhasil dibatalkan.';
         } catch (Throwable $exception) {
             report($exception);
-            $this->formError = 'Pengajuan gagal dibatalkan karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Pengajuan belum berhasil dibatalkan. Coba lagi.';
         }
     }
 

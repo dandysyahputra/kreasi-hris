@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Livewire\Beranda;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Modules\Ai\Contracts\AiLeaveRequestPrefillContract;
+use Modules\Ai\DTOs\AiLeaveRequestPrefillData;
 use Modules\Employee\Models\Employee;
 use Modules\Identity\Enums\UserRole;
 use Modules\Leave\Database\Seeders\LeaveTypeSeeder;
@@ -16,6 +19,7 @@ use Modules\Leave\Enums\RequestStatus;
 use Modules\Leave\Models\LeaveBalanceEntry;
 use Modules\Leave\Models\LeaveRequest;
 use Modules\Leave\Models\LeaveType;
+use RuntimeException;
 use Tests\TestCase;
 
 final class BerandaTest extends TestCase
@@ -208,13 +212,90 @@ final class BerandaTest extends TestCase
         Employee::factory()->for($user)->create();
 
         Livewire::actingAs($user)
-            ->test(\App\Livewire\Beranda::class)
+            ->test(Beranda::class)
             ->set('aiMessage', 'besok saya izin datang terlambat sampai jam 10')
             ->call('prefillFromAi')
             ->assertRedirect(route('leave-requests.create'));
 
         $this->assertDatabaseCount('leave_requests', 0);
         $this->assertSame('LATE_ARRIVAL', session('ai_prefill.leaveTypeCode') ?? null);
+    }
+
+    public function test_ai_prefill_leaves_arrival_time_limits_to_leave_type_configuration(): void
+    {
+        $user = User::factory()->create();
+        Employee::factory()->for($user)->create();
+        $leaveType = LeaveType::factory()->create([
+            'code' => 'CUSTOM_ARRIVAL',
+            'name' => 'Izin Datang Fleksibel',
+            'requires_arrival_time' => true,
+            'latest_arrival_time' => '17:00',
+        ]);
+
+        $this->app->instance(
+            AiLeaveRequestPrefillContract::class,
+            new class implements AiLeaveRequestPrefillContract
+            {
+                /**
+                 * @param  list<array{code: string, name: string}>  $availableLeaveTypes
+                 */
+                public function prefill(
+                    string $message,
+                    string $today,
+                    array $availableLeaveTypes = [],
+                ): AiLeaveRequestPrefillData {
+                    return new AiLeaveRequestPrefillData(
+                        leaveTypeCode: 'CUSTOM_ARRIVAL',
+                        startDate: '2026-12-03',
+                        endDate: '2026-12-03',
+                        arrivalTime: '13:00',
+                    );
+                }
+            },
+        );
+
+        Livewire::actingAs($user)
+            ->test(Beranda::class)
+            ->set('aiMessage', 'izin datang jam 13')
+            ->call('prefillFromAi')
+            ->assertRedirect(route('leave-requests.create'));
+
+        $this->assertSame($leaveType->id, session('ai_prefill.leaveTypeId'));
+        $this->assertSame('13:00', session('ai_prefill.arrivalTime'));
+        $this->assertDatabaseCount('leave_requests', 0);
+    }
+
+    public function test_ai_prefill_failure_keeps_manual_form_available_without_creating_request(): void
+    {
+        $user = User::factory()->create();
+        Employee::factory()->for($user)->create();
+
+        $this->app->instance(
+            AiLeaveRequestPrefillContract::class,
+            new class implements AiLeaveRequestPrefillContract
+            {
+                /**
+                 * @param  list<array{code: string, name: string}>  $availableLeaveTypes
+                 */
+                public function prefill(
+                    string $message,
+                    string $today,
+                    array $availableLeaveTypes = [],
+                ): AiLeaveRequestPrefillData {
+                    throw new RuntimeException('Provider unavailable.');
+                }
+            },
+        );
+
+        Livewire::actingAs($user)
+            ->test(Beranda::class)
+            ->set('aiMessage', 'cuti tahunan besok')
+            ->call('prefillFromAi')
+            ->assertSee('Saran AI belum tersedia. Isi formulir secara manual.')
+            ->assertSee('Isi formulir manual')
+            ->assertSee(route('leave-requests.create'), false);
+
+        $this->assertDatabaseCount('leave_requests', 0);
     }
 
     public function test_quick_actions_point_to_existing_routes(): void

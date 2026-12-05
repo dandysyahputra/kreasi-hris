@@ -17,11 +17,11 @@ final class PostLeaveBalanceEntry
     public function handle(LeaveBalanceEntryData $data): ?LeaveBalanceEntry
     {
         if ($data->referenceType === '' || $data->referenceId === '') {
-            throw new InvalidArgumentException('Reference type and reference id are required.');
+            throw new InvalidArgumentException('Pencatatan saldo belum dapat dilanjutkan. Hubungi admin.');
         }
 
         if ($data->entryType === LeaveBalanceEntryType::Adjustment && ($data->actorUserId === null || $data->reason === null || trim($data->reason) === '')) {
-            throw new InvalidArgumentException('Adjustment requires an actor and a reason.');
+            throw new InvalidArgumentException('Petugas dan alasan koreksi wajib dicantumkan.');
         }
 
         return DB::transaction(function () use ($data): ?LeaveBalanceEntry {

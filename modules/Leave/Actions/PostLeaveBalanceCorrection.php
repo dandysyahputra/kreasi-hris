@@ -47,7 +47,7 @@ final class PostLeaveBalanceCorrection
         }
 
         if ($discussedWith === '') {
-            throw new \InvalidArgumentException('Nama pihak yang didiskusikan (discussed_with) wajib diisi.');
+            throw new \InvalidArgumentException('Nama pihak yang diajak berdiskusi wajib diisi.');
         }
 
         $entry = DB::transaction(function () use (

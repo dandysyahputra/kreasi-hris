@@ -31,19 +31,19 @@ final class SubmitLeaveRequestDraft
             $draft = $this->requests->findForUpdate($draftId);
 
             if ($draft === null) {
-                throw new InvalidArgumentException('Draft tidak ditemukan.');
+                throw new InvalidArgumentException('Draf tidak ditemukan.');
             }
 
             $requestData = $this->requests->toData($draft);
 
             if ($requestData->status !== RequestStatus::Draft) {
-                throw new InvalidArgumentException('Draft sudah dikirim atau tidak dapat dikirim lagi.');
+                throw new InvalidArgumentException('Draf sudah dikirim atau tidak dapat dikirim lagi.');
             }
 
             $actor = $this->employees->findByUserId($actorUserId);
 
             if ($actor === null || $actor->id !== $requestData->employeeId) {
-                throw new InvalidArgumentException('Draft tidak dapat dikirim oleh pengguna ini.');
+                throw new InvalidArgumentException('Draf tidak dapat dikirim oleh pengguna ini.');
             }
 
             $employeeId = (int) $draft->getAttribute('employee_id');
@@ -70,7 +70,7 @@ final class SubmitLeaveRequestDraft
             if (! $preview->valid) {
                 $message = reset($preview->errors);
 
-                throw new InvalidArgumentException($message === false ? 'Draft tidak valid.' : $message);
+                throw new InvalidArgumentException($message === false ? 'Draf belum dapat diajukan.' : $message);
             }
 
             if ($this->requests->hasOverlapExcluding($employeeId, $requestData->startDate, $requestData->endDate, $draftId)) {

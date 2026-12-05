@@ -223,7 +223,7 @@ final class Beranda extends Component
         $throttleKey = 'ai-prefill:'.$userId.'|'.request()->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
-            $this->aiError = 'Terlalu banyak permintaan. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.';
+            $this->aiError = 'Anda sudah mengirim banyak pesan. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.';
 
             return;
         }
@@ -231,9 +231,19 @@ final class Beranda extends Component
         RateLimiter::hit($throttleKey, 60);
 
         try {
+            $activeLeaveTypes = app(LeaveTypeContract::class)->activeTypes();
+            $availableLeaveTypes = array_map(
+                static fn (LeaveTypeData $leaveType): array => [
+                    'code' => $leaveType->code,
+                    'name' => $leaveType->name,
+                ],
+                $activeLeaveTypes,
+            );
+
             $suggestion = app(AiLeaveRequestPrefillContract::class)->prefill(
                 $message,
                 CarbonImmutable::today((string) config('app.display_timezone'))->toDateString(),
+                $availableLeaveTypes,
             );
         } catch (\Throwable $exception) {
             report($exception);
@@ -245,7 +255,7 @@ final class Beranda extends Component
         $leaveTypeId = null;
 
         if ($suggestion->leaveTypeCode !== null) {
-            foreach (app(LeaveTypeContract::class)->activeTypes() as $leaveType) {
+            foreach ($activeLeaveTypes as $leaveType) {
                 if ($leaveType->code === $suggestion->leaveTypeCode) {
                     $leaveTypeId = $leaveType->id;
 
@@ -255,7 +265,7 @@ final class Beranda extends Component
         }
 
         if ($leaveTypeId === null && $suggestion->startDate === null) {
-            $this->aiError = 'Saran tidak dikenali. Gunakan formulir manual.';
+            $this->aiError = 'Saran belum bisa digunakan. Lengkapi formulir secara manual.';
 
             return;
         }
@@ -272,16 +282,15 @@ final class Beranda extends Component
                 || ($end !== null && (! $end instanceof CarbonImmutable
                     || $end->toDateString() !== $endDate
                     || $end->lt($start)))) {
-                $this->aiError = 'Tanggal saran tidak valid. Gunakan formulir manual.';
+                $this->aiError = 'Tanggal dari saran belum dapat digunakan. Periksa tanggalnya atau isi formulir secara manual.';
 
                 return;
             }
         }
 
         if ($suggestion->arrivalTime !== null
-            && (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $suggestion->arrivalTime)
-                || strcmp($suggestion->arrivalTime, '12:00') > 0)) {
-            $this->aiError = 'Jam tiba saran tidak valid. Gunakan formulir manual.';
+            && ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $suggestion->arrivalTime)) {
+            $this->aiError = 'Jam tiba dari saran belum dapat digunakan. Isi jam tiba secara manual.';
 
             return;
         }

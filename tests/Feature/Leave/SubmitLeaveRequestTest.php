@@ -456,7 +456,7 @@ class SubmitLeaveRequestTest extends TestCase
         );
 
         $this->assertFalse($preview->valid);
-        $this->assertSame('Konfigurasi kuota jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+        $this->assertSame('Jenis pengajuan ini sedang tidak dapat digunakan. Silakan hubungi admin.', $preview->errors['leaveTypeId'] ?? null);
         $this->assertDatabaseCount('leave_requests', 0);
     }
 
@@ -473,7 +473,7 @@ class SubmitLeaveRequestTest extends TestCase
         );
 
         $this->assertFalse($preview->valid);
-        $this->assertSame('Konfigurasi kuota jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+        $this->assertSame('Jenis pengajuan ini sedang tidak dapat digunakan. Silakan hubungi admin.', $preview->errors['leaveTypeId'] ?? null);
     }
 
     public function test_preview_rejects_a_required_arrival_time_policy_without_a_valid_limit(): void
@@ -489,7 +489,7 @@ class SubmitLeaveRequestTest extends TestCase
         );
 
         $this->assertFalse($preview->valid);
-        $this->assertSame('Konfigurasi jam tiba jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+        $this->assertSame('Jenis pengajuan ini sedang tidak dapat digunakan. Silakan hubungi admin.', $preview->errors['leaveTypeId'] ?? null);
         $this->assertDatabaseCount('leave_requests', 0);
     }
 
@@ -506,7 +506,7 @@ class SubmitLeaveRequestTest extends TestCase
         );
 
         $this->assertFalse($preview->valid);
-        $this->assertSame('Konfigurasi jam tiba jenis ini tidak valid.', $preview->errors['leaveTypeId'] ?? null);
+        $this->assertSame('Jenis pengajuan ini sedang tidak dapat digunakan. Silakan hubungi admin.', $preview->errors['leaveTypeId'] ?? null);
     }
 
     public function test_r6_late_arrival_must_use_one_date(): void

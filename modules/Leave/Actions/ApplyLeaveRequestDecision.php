@@ -57,7 +57,7 @@ final class ApplyLeaveRequestDecision
             $to = $command->decision->targetStatus();
 
             if (! $this->statusMachine->canTransition($from, $to)) {
-                throw new InvalidArgumentException('Transisi status tidak diizinkan.');
+                throw new InvalidArgumentException('Pengajuan ini tidak dapat diproses dengan tindakan tersebut. Muat ulang halaman untuk melihat informasi terbaru.');
             }
 
             if ($command->decision === DecisionAction::Approved) {

@@ -20,7 +20,7 @@
     @if ($this->actorRole()->isAdmin() && $this->invalidApproverCount > 0)
         <div role="status" class="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <span class="font-semibold">{{ $this->invalidApproverCount }} pengajuan</span>
-            memiliki approver kosong, nonaktif, atau sama dengan pemohon. Gunakan penugasan ulang sebelum diputuskan.
+            belum memiliki atasan aktif yang berbeda dari pemohon. Tetapkan atasan pengganti sebelum memberi keputusan.
         </div>
     @endif
 
@@ -69,14 +69,14 @@
                     @if ($this->actorRole()->isAdmin())
                         <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
                             <label for="reassignApproverId-{{ $req->id }}" class="block text-xs font-medium text-slate-700">
-                                Approver Baru
+                                Atasan Baru
                             </label>
                             <select
                                 id="reassignApproverId-{{ $req->id }}"
                                 wire:model="reassignApproverId"
                                 class="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
                             >
-                                <option value="">Pilih approver aktif</option>
+                                <option value="">Pilih atasan aktif</option>
                                 @foreach ($this->activeEmployees as $employee)
                                     @if ($employee->id !== $req->employeeId)
                                         <option value="{{ $employee->id }}">{{ $employee->name }}</option>
@@ -85,7 +85,7 @@
                             </select>
 
                             <label for="reassignReason-{{ $req->id }}" class="mt-3 block text-xs font-medium text-slate-700">
-                                Alasan Penugasan Ulang
+                                Alasan Penggantian Atasan
                             </label>
                             <textarea
                                 id="reassignReason-{{ $req->id }}"
@@ -101,7 +101,7 @@
                                 wire:target="reassignApprover"
                                 class="mt-3 min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
                             >
-                                <span wire:loading.remove wire:target="reassignApprover">Ganti Approver</span>
+                                <span wire:loading.remove wire:target="reassignApprover">Ganti Atasan</span>
                                 <span wire:loading wire:target="reassignApprover">Memproses…</span>
                             </button>
                         </div>

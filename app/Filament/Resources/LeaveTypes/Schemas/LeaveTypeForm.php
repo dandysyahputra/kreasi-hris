@@ -82,7 +82,7 @@ class LeaveTypeForm
                             }
 
                             if (! is_string($value) || ! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/D', $value)) {
-                                $fail('Format jam tiba maksimal tidak valid.');
+                                $fail('Masukkan jam tiba maksimal dengan format jam dan menit yang benar.');
 
                                 return;
                             }

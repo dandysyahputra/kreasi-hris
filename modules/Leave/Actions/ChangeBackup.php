@@ -29,7 +29,7 @@ final class ChangeBackup
         $actorEmployee = $this->employees->findByUserId($data->actorUserId);
 
         if ($actorEmployee === null) {
-            throw new InvalidArgumentException('Data karyawan pemanggil tidak ditemukan.');
+            throw new InvalidArgumentException('Profil karyawan Anda tidak ditemukan. Hubungi admin.');
         }
 
         DB::transaction(function () use ($data, $actorEmployee): void {

@@ -29,13 +29,20 @@ it('requires an employee to confirm a fake AI prefill before creating a request'
     $provider = new class implements AiLeaveRequestPrefillContract
     {
         /**
-         * @var list<array{message: string, today: string}>
+         * @var list<array{message: string, today: string, availableLeaveTypes: list<array{code: string, name: string}>}>
          */
         public array $calls = [];
 
-        public function prefill(string $message, string $today): AiLeaveRequestPrefillData
+        /**
+         * @param  list<array{code: string, name: string}>  $availableLeaveTypes
+         */
+        public function prefill(string $message, string $today, array $availableLeaveTypes = []): AiLeaveRequestPrefillData
         {
-            $this->calls[] = ['message' => $message, 'today' => $today];
+            $this->calls[] = [
+                'message' => $message,
+                'today' => $today,
+                'availableLeaveTypes' => $availableLeaveTypes,
+            ];
 
             return new AiLeaveRequestPrefillData(
                 leaveTypeCode: 'BROWSER_AI_LEAVE',
@@ -66,6 +73,10 @@ it('requires an employee to confirm a fake AI prefill before creating a request'
     expect($provider->calls)->toBe([[
         'message' => 'izin keluarga tanggal 15 sampai 16 Desember',
         'today' => '2026-12-03',
+        'availableLeaveTypes' => [[
+            'code' => 'BROWSER_AI_LEAVE',
+            'name' => 'Izin Keperluan Keluarga',
+        ]],
     ]]);
 
     $page->fill('#reason', 'Keperluan keluarga yang sudah dikonfirmasi.')

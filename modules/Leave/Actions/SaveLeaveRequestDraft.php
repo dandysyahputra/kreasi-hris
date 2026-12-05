@@ -35,7 +35,7 @@ final class SaveLeaveRequestDraft
                 $draft = $this->requests->findOwnedDraftForUpdate($draftId, $data->employeeId);
 
                 if ($draft === null) {
-                    throw new InvalidArgumentException('Draft tidak ditemukan atau tidak dapat diubah.');
+                    throw new InvalidArgumentException('Draf tidak ditemukan atau tidak dapat diubah.');
                 }
             } else {
                 $draft = $this->requests->create([

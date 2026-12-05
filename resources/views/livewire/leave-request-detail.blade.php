@@ -88,7 +88,7 @@
                     <div class="min-w-0">
                         <h2 id="backup-detail-title" class="text-sm font-semibold text-slate-900">Pengganti selama cuti</h2>
                         <p class="mt-2 break-words text-sm font-medium text-slate-900">
-                            {{ $request['backupIsApprover'] ? 'Dikover atasan langsung' : ($request['backupName'] ?? 'Nama pengganti belum tersedia') }}
+                            {{ $request['backupIsApprover'] ? 'Atasan langsung menjadi pengganti' : ($request['backupName'] ?? 'Nama pengganti belum tersedia') }}
                         </p>
                         @if ($request['backupStatusLabel'] !== null)
                             <span class="mt-2 inline-flex min-h-7 items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset {{ $request['backupStatusValue'] === 'accepted' ? 'bg-emerald-50 text-emerald-800 ring-emerald-700/30' : ($request['backupStatusValue'] === 'declined' ? 'bg-red-50 text-red-800 ring-red-700/30' : 'bg-amber-50 text-amber-900 ring-amber-700/30') }}">
@@ -145,7 +145,7 @@
                                 @forelse ($this->eligibleBackups as $backup)
                                     <option value="{{ $backup->id }}">{{ $backup->name }}</option>
                                 @empty
-                                    <option value="approver">Dikover atasan langsung</option>
+                                    <option value="approver">Atasan langsung menjadi pengganti</option>
                                 @endforelse
                             </select>
                             @error('backupSelection')

@@ -131,7 +131,7 @@
                                 href="{{ route('leave-requests.draft', ['draft' => $request['id']]) }}"
                                 class="inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
                             >
-                                Edit Draft
+                                Edit Draf
                             </a>
                         @else
                             <a

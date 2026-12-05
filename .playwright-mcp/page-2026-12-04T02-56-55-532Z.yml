@@ -1,0 +1,29 @@
+- generic [active] [ref=f5e1]:
+  - link "Lewati ke konten utama" [ref=f5e2] [cursor=pointer]:
+    - /url: "#main-content"
+  - banner [ref=f5e3]:
+    - generic [ref=f5e4]:
+      - link "HRIS Kreasi" [ref=f5e5] [cursor=pointer]:
+        - /url: http://127.0.0.1:8000
+      - generic [ref=f5e6]: Portal Karyawan
+  - main [ref=f5e7]:
+    - generic [ref=f5e8]:
+      - region "Foto suasana liburan" [ref=f5e9]:
+        - img "Sawah terasering hijau di Tegallalang, Bali" [ref=f5e12]
+        - generic [ref=f5e13]:
+          - button "Foto sebelumnya" [ref=f5e14]
+          - button "Foto berikutnya" [ref=f5e17]
+      - generic [ref=f5e22]:
+        - region "Satu tempat untuk pengajuan dan persetujuan karyawan." [ref=f5e23]:
+          - paragraph [ref=f5e24]: HRIS Kreasi
+          - heading "Satu tempat untuk pengajuan dan persetujuan karyawan." [level=1] [ref=f5e25]
+          - paragraph [ref=f5e26]: Ajukan cuti, izin, dan sakit, lalu pantau status persetujuan tanpa berpindah aplikasi.
+        - region "Masuk HRIS" [ref=f5e27]:
+          - heading "Masuk HRIS" [level=2] [ref=f5e28]
+          - link "Masuk HRIS Gunakan akun Kreasi Advertising Anda. Sistem mengarahkan Anda ke portal atau panel sesuai peran." [ref=f5e29] [cursor=pointer]:
+            - /url: http://127.0.0.1:8000/login
+            - generic [ref=f5e30]:
+              - generic [ref=f5e31]: Masuk HRIS
+              - generic [ref=f5e32]: Gunakan akun Kreasi Advertising Anda. Sistem mengarahkan Anda ke portal atau panel sesuai peran.
+  - contentinfo [ref=f5e35]:
+    - generic [ref=f5e36]: © 2026 Kreasi Advertising

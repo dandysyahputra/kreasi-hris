@@ -78,11 +78,11 @@ final class ValidateLeaveRequest
 
         if (($quotaLimit === null) !== ($leaveType->quotaPeriod === null)
             || ($quotaLimit !== null && ($quotaLimit <= 0 || $quotaPeriod === null))) {
-            return $this->invalidConfigurationPreview('Konfigurasi kuota jenis ini tidak valid.');
+            return $this->invalidConfigurationPreview('Jenis pengajuan ini sedang tidak dapat digunakan. Silakan hubungi admin.');
         }
 
         if ($leaveType->requiresArrivalTime && ! $this->isValidLatestArrivalTime($leaveType->latestArrivalTime)) {
-            return $this->invalidConfigurationPreview('Konfigurasi jam tiba jenis ini tidak valid.');
+            return $this->invalidConfigurationPreview('Jenis pengajuan ini sedang tidak dapat digunakan. Silakan hubungi admin.');
         }
 
         /** @var array<string, string> $errors */
@@ -126,7 +126,7 @@ final class ValidateLeaveRequest
         $dayCountMode = DayCountMode::tryFrom($leaveType->dayCountMode);
 
         if ($unit === null || $dayCountMode === null) {
-            throw new UnexpectedValueException('Konfigurasi jenis cuti tidak dikenal.');
+            throw new UnexpectedValueException('Jenis pengajuan ini sedang tidak dapat digunakan. Silakan hubungi admin.');
         }
 
         if ($unit === LeaveUnit::Occurrence && ! $data->startDate->equalTo($data->endDate)) {
@@ -301,8 +301,8 @@ final class ValidateLeaveRequest
         }
 
         if ($isApproverBackup && $backupEmployeeId !== null) {
-            $errors['backupIsApprover'] = 'Pilih salah satu: rekan kerja sebagai pengganti, atau atasan cakup.';
-            $errors['backupEmployeeId'] = 'Pilih salah satu: rekan kerja sebagai pengganti, atau atasan cakup.';
+            $errors['backupIsApprover'] = 'Pilih rekan kerja sebagai pengganti atau pilih atasan langsung.';
+            $errors['backupEmployeeId'] = 'Pilih rekan kerja sebagai pengganti atau pilih atasan langsung.';
 
             return;
         }

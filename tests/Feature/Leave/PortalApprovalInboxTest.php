@@ -294,13 +294,13 @@ class PortalApprovalInboxTest extends TestCase
             ->set('reassignApproverId', $newApprover->id)
             ->set('reassignReason', '')
             ->call('reassignApprover', $request->id)
-            ->assertSee('Alasan penugasan ulang wajib diisi.');
+            ->assertSee('Alasan penggantian atasan wajib diisi.');
 
         Livewire::test(ApprovalInbox::class)
             ->set('reassignApproverId', $newApprover->id)
-            ->set('reassignReason', 'Approver lama tidak tersedia.')
+            ->set('reassignReason', 'Atasan sebelumnya tidak tersedia.')
             ->call('reassignApprover', $request->id)
-            ->assertSee('Approver pengajuan berhasil diganti.');
+            ->assertSee('Atasan pengajuan berhasil diganti.');
 
         $this->assertDatabaseHas('employees', [
             'id' => $requester->id,

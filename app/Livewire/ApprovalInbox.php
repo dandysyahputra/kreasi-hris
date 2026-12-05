@@ -136,13 +136,13 @@ final class ApprovalInbox extends Component
         $this->successMessage = null;
 
         if ($this->reassignApproverId === null) {
-            $this->formError = 'Pilih approver baru.';
+            $this->formError = 'Pilih atasan baru.';
 
             return;
         }
 
         if (trim($this->reassignReason) === '') {
-            $this->formError = 'Alasan penugasan ulang wajib diisi.';
+            $this->formError = 'Alasan penggantian atasan wajib diisi.';
 
             return;
         }
@@ -158,13 +158,13 @@ final class ApprovalInbox extends Component
 
             $this->reassignApproverId = null;
             $this->reassignReason = '';
-            $this->successMessage = 'Approver pengajuan berhasil diganti.';
+            $this->successMessage = 'Atasan pengajuan berhasil diganti.';
             unset($this->pendingRequests);
         } catch (InvalidArgumentException|UnexpectedValueException $exception) {
             $this->formError = $exception->getMessage();
         } catch (Throwable $exception) {
             report($exception);
-            $this->formError = 'Penugasan approver gagal karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Atasan belum berhasil diganti. Coba lagi.';
         }
     }
 
@@ -265,7 +265,7 @@ final class ApprovalInbox extends Component
             $this->formError = $exception->getMessage();
         } catch (Throwable $exception) {
             report($exception);
-            $this->formError = 'Keputusan gagal diproses karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Keputusan belum berhasil disimpan. Coba lagi.';
         }
     }
 

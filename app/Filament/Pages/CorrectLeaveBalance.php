@@ -146,9 +146,18 @@ class CorrectLeaveBalance extends Page implements HasForms
                 actorUserId: (int) $user->getKey(),
                 actorRole: UserRole::SuperAdmin,
             );
-        } catch (InvalidArgumentException|RuntimeException $exception) {
+        } catch (InvalidArgumentException $exception) {
             Notification::make()
                 ->title($exception->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        } catch (RuntimeException $exception) {
+            report($exception);
+
+            Notification::make()
+                ->title('Koreksi saldo cuti belum berhasil disimpan. Coba lagi.')
                 ->danger()
                 ->send();
 

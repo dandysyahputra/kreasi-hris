@@ -132,7 +132,7 @@ final class LeaveRequestDetail extends Component
             $this->formError = $exception->getMessage();
         } catch (Throwable $exception) {
             report($exception);
-            $this->formError = 'Pembatalan gagal diproses karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Pengajuan belum berhasil dibatalkan. Coba lagi.';
         }
     }
 
@@ -196,7 +196,7 @@ final class LeaveRequestDetail extends Component
             'backupSelection' => ['required', 'string', Rule::in($backupOptions)],
             'handoverNote' => ['nullable', 'string', 'max:500'],
         ], [
-            'backupSelection.required' => 'Pilih pengganti atau pilih Dikover atasan langsung.',
+            'backupSelection.required' => 'Pilih rekan kerja sebagai pengganti atau pilih atasan langsung.',
             'backupSelection.in' => 'Pilihan pengganti tidak tersedia. Silakan pilih ulang.',
             'handoverNote.max' => 'Catatan serah terima maksimal 500 karakter.',
         ]);
@@ -230,7 +230,7 @@ final class LeaveRequestDetail extends Component
             $this->formError = $exception->getMessage();
         } catch (Throwable $exception) {
             report($exception);
-            $this->formError = 'Pengganti gagal diperbarui karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Pilihan pengganti belum berhasil disimpan. Coba lagi.';
         }
     }
 

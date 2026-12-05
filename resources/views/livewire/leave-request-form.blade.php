@@ -107,12 +107,12 @@
                             @forelse ($this->eligibleBackups as $backup)
                                 <option value="{{ $backup->id }}">{{ $backup->name }}</option>
                             @empty
-                                <option value="approver">Dikover atasan langsung</option>
+                                <option value="approver">Atasan langsung menjadi pengganti</option>
                             @endforelse
                         </select>
                         <p id="backup-selection-help" class="mt-2 text-sm text-slate-600">
                             @if ($this->eligibleBackups === [])
-                                Tidak ada rekan kerja yang memenuhi syarat untuk tanggal ini. Pengajuan akan dikover atasan langsung.
+                                Tidak ada rekan kerja yang memenuhi syarat untuk tanggal ini. Atasan langsung akan menjadi pengganti Anda.
                             @else
                                 Pilih rekan kerja yang akan menerima serah terima selama Anda cuti.
                             @endif
@@ -216,7 +216,7 @@
                         wire:target="deleteDraft"
                         class="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                        <span wire:loading.remove wire:target="deleteDraft">Hapus Draft</span>
+                        <span wire:loading.remove wire:target="deleteDraft">Hapus Draf</span>
                         <span wire:loading wire:target="deleteDraft">Menghapus…</span>
                     </button>
                     <button
@@ -226,7 +226,7 @@
                         wire:target="submitDraft"
                         class="rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                        <span wire:loading.remove wire:target="submitDraft">Ajukan dari Draft</span>
+                        <span wire:loading.remove wire:target="submitDraft">Ajukan dari Draf</span>
                         <span wire:loading wire:target="submitDraft">Mengirim…</span>
                     </button>
                 @endif
@@ -237,7 +237,7 @@
                     wire:target="saveDraft"
                     class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                    <span wire:loading.remove wire:target="saveDraft">Simpan Draft</span>
+                    <span wire:loading.remove wire:target="saveDraft">Simpan Draf</span>
                     <span wire:loading wire:target="saveDraft">Menyimpan…</span>
                 </button>
                 <button

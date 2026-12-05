@@ -175,7 +175,7 @@ final class LeaveRequestForm extends Component
         } catch (Throwable $exception) {
             $this->discardDocument($document, $documents);
             report($exception);
-            $this->formError = 'Pengajuan gagal dikirim karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Pengajuan belum berhasil dikirim. Coba lagi.';
 
             return;
         }
@@ -202,7 +202,7 @@ final class LeaveRequestForm extends Component
         ]);
 
         if ($this->leaveTypeId === null || $this->startDate === '' || $this->endDate === '') {
-            $this->formError = 'Jenis, tanggal mulai, dan tanggal selesai wajib diisi sebelum menyimpan draft.';
+            $this->formError = 'Pilih jenis pengajuan, tanggal mulai, dan tanggal selesai sebelum menyimpan draf.';
 
             return;
         }
@@ -241,7 +241,7 @@ final class LeaveRequestForm extends Component
                 }
             }
 
-            $this->successMessage = 'Draft pengajuan berhasil disimpan.';
+            $this->successMessage = 'Draf pengajuan berhasil disimpan.';
         } catch (InvalidArgumentException|UnexpectedValueException $exception) {
             if ($document !== null) {
                 $this->discardDocument($document, $documents);
@@ -254,7 +254,7 @@ final class LeaveRequestForm extends Component
             }
 
             report($exception);
-            $this->formError = 'Draft gagal disimpan karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Draf belum berhasil disimpan. Coba lagi.';
         }
     }
 
@@ -264,7 +264,7 @@ final class LeaveRequestForm extends Component
         $this->successMessage = null;
 
         if ($this->draftId === null) {
-            $this->formError = 'Simpan draft terlebih dahulu.';
+            $this->formError = 'Simpan draf terlebih dahulu.';
 
             return;
         }
@@ -279,7 +279,7 @@ final class LeaveRequestForm extends Component
             $this->formError = $exception->getMessage();
         } catch (Throwable $exception) {
             report($exception);
-            $this->formError = 'Pengajuan dari draft gagal dikirim karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Pengajuan dari draf belum berhasil dikirim. Coba lagi.';
         }
     }
 
@@ -294,13 +294,13 @@ final class LeaveRequestForm extends Component
         try {
             $requests->deleteDraft($this->draftId, (int) Auth::id());
             $this->draftId = null;
-            $this->successMessage = 'Draft berhasil dihapus.';
+            $this->successMessage = 'Draf berhasil dihapus.';
             $this->reset('leaveTypeId', 'startDate', 'endDate', 'arrivalTime', 'reason', 'attachment', 'backupSelection', 'handoverNote');
         } catch (InvalidArgumentException|UnexpectedValueException $exception) {
             $this->formError = $exception->getMessage();
         } catch (Throwable $exception) {
             report($exception);
-            $this->formError = 'Draft gagal dihapus karena gangguan sistem. Coba lagi.';
+            $this->formError = 'Draf belum berhasil dihapus. Coba lagi.';
         }
     }
 
@@ -466,7 +466,7 @@ final class LeaveRequestForm extends Component
     protected function messages(): array
     {
         return [
-            'backupSelection.required' => 'Pilih pengganti atau pilih Dikover atasan langsung.',
+            'backupSelection.required' => 'Pilih rekan kerja sebagai pengganti atau pilih atasan langsung.',
             'backupSelection.in' => 'Pilihan pengganti tidak tersedia. Silakan pilih ulang.',
             'handoverNote.max' => 'Catatan serah terima maksimal 500 karakter.',
         ];

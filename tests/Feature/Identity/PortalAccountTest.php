@@ -26,7 +26,9 @@ final class PortalAccountTest extends TestCase
             ->set('password', 'short')
             ->set('password_confirmation', 'short')
             ->call('changePassword')
-            ->assertHasErrors('password');
+            ->assertHasErrors('password')
+            ->assertSee('Panjang kata sandi baru minimal 12 karakter.')
+            ->assertDontSee('validation.min.string');
 
         Livewire::actingAs($user)
             ->test(Account::class)
@@ -59,6 +61,16 @@ final class PortalAccountTest extends TestCase
             ->assertSee('15/01/2025');
     }
 
+    public function test_akun_page_explains_the_password_requirements(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/akun')
+            ->assertOk()
+            ->assertSee('Gunakan minimal 12 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.');
+    }
+
     public function test_akun_changes_password_with_current_password(): void
     {
         $user = User::factory()->create();
@@ -88,7 +100,9 @@ final class PortalAccountTest extends TestCase
             ->set('password', 'New-password-123')
             ->set('password_confirmation', 'New-password-123')
             ->call('changePassword')
-            ->assertHasErrors('current_password');
+            ->assertHasErrors('current_password')
+            ->assertSee('Kata sandi saat ini tidak sesuai.')
+            ->assertDontSee('validation.current_password');
 
         $this->assertTrue(Hash::check('password', (string) $user->fresh()->password));
     }

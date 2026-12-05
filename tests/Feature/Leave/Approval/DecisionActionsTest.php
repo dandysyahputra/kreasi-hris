@@ -385,7 +385,7 @@ test('requester can cancel own submitted request but cannot approve it afterward
         actorUserId: $fixture['approverUser']->id,
         actorRole: UserRole::Employee,
         reason: 'Disetujui oleh atasan.',
-    )))->toThrow(InvalidArgumentException::class, 'Transisi status tidak diizinkan');
+    )))->toThrow(InvalidArgumentException::class, 'Pengajuan ini tidak dapat diproses dengan tindakan tersebut.');
 
     Event::assertDispatched(LeaveRequestCancelled::class);
 });

@@ -160,7 +160,7 @@ Belum ada peraturan tertulis, jadi tabel ini hanya titik awal. Semuanya dapat di
 
 ## 8. Fitur AI: pengajuan lewat chat (P1)
 
-Provider AI belum dipilih untuk v1. Fitur yang direncanakan hanya **pengajuan lewat chat** (P1); asisten kebijakan/RAG tetap P2 dan belum dibangun.
+Provider untuk pengajuan lewat chat adalah **OpenCode Big Pickle** (`big-pickle`) melalui endpoint OpenAI-compatible OpenCode. Integrasi eksternal bersifat opt-in melalui `.env`; parser lokal tetap menjadi default. Fitur yang didukung hanya **pengajuan lewat chat** (P1); asisten kebijakan/RAG tetap P2 dan belum dibangun.
 
 **Tujuan:** karyawan mengetik kalimat biasa, sistem menyiapkan pengajuan otomatis, karyawan cukup menekan **Ajukan**.
 

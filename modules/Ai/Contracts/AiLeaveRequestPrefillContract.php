@@ -8,5 +8,8 @@ use Modules\Ai\DTOs\AiLeaveRequestPrefillData;
 
 interface AiLeaveRequestPrefillContract
 {
-    public function prefill(string $message, string $today): AiLeaveRequestPrefillData;
+    /**
+     * @param  list<array{code: string, name: string}>  $availableLeaveTypes
+     */
+    public function prefill(string $message, string $today, array $availableLeaveTypes = []): AiLeaveRequestPrefillData;
 }

@@ -25,6 +25,7 @@
                 autocomplete="new-password"
                 class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm transition-colors hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
             >
+            <p class="mt-2 text-sm text-slate-600">Gunakan minimal 12 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.</p>
             @error('password')
                 <p role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>
             @enderror

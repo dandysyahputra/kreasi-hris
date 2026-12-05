@@ -62,9 +62,9 @@ class UserForm
                     ->dehydrateStateUsing(fn (string $state): string => Hash::make($state))
                     ->dehydrated(fn (?string $state): bool => filled($state))
                     ->required(fn (string $operation): bool => $operation === 'create')
-                    ->helperText(fn (string $operation): ?string => $operation === 'edit'
-                        ? 'Kosongkan jika tidak ingin mengubah kata sandi.'
-                        : null),
+                    ->helperText(fn (string $operation): string => $operation === 'edit'
+                        ? 'Kosongkan jika tidak ingin mengubah kata sandi. Kata sandi baru perlu minimal 12 karakter, huruf besar dan kecil, angka, serta simbol.'
+                        : 'Gunakan minimal 12 karakter, dengan huruf besar, huruf kecil, angka, dan simbol.'),
             ]);
     }
 }

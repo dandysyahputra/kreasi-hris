@@ -36,6 +36,7 @@ class AdminPanelProvider extends PanelProvider
             ->passwordReset()
             ->profile()
             ->brandName('HRIS Kreasi')
+            ->favicon(asset('favicon.svg'))
             ->colors([
                 'primary' => Color::Blue,
             ])

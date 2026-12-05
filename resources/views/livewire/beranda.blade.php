@@ -29,7 +29,7 @@
         <section class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 sm:p-6" aria-labelledby="ai-prefill-title">
             <h2 id="ai-prefill-title" class="text-base font-semibold text-indigo-900">Isi pengajuan dengan teks</h2>
             <p class="mt-1 text-sm text-slate-600">
-                Contoh: “besok izin datang terlambat sampai jam 10”. Jangan tuliskan detail kesehatan atau data pribadi.
+                Cukup tulis jenis pengajuan dan tanggal, misalnya “besok izin datang terlambat sampai jam 10”. Jangan tulis alasan, detail kesehatan, atau data pribadi.
             </p>
             <label for="aiMessage" class="mt-4 block text-sm font-medium text-slate-800">Pesan</label>
             <textarea
@@ -51,6 +51,12 @@
             </button>
             @if ($aiError !== null)
                 <p role="alert" class="mt-3 text-sm text-red-700">{{ $aiError }}</p>
+                <a
+                    href="{{ route('leave-requests.create') }}"
+                    class="mt-3 inline-flex min-h-11 items-center rounded-lg border border-indigo-300 bg-white px-4 py-2 text-sm font-semibold text-indigo-800 transition-colors hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
+                >
+                    Isi formulir manual
+                </a>
             @endif
             @if ($aiSuggestionMessage !== null)
                 <p role="status" class="mt-3 text-sm text-indigo-800">{{ $aiSuggestionMessage }}</p>

@@ -13,6 +13,7 @@ final class RedactAiPrefillInput
         $message = preg_replace('/\bnama saya\s+[^,.]+/iu', 'nama disembunyikan', $message) ?? $message;
         $message = preg_replace('/\bsaya bernama\s+[^,.]+/iu', 'nama disembunyikan', $message) ?? $message;
         $message = preg_replace('/\b(?:karena|dengan gejala|diagnosa|diagnosis|dokter)\b.*$/iu', '[detail kesehatan disembunyikan]', $message) ?? $message;
+        $message = preg_replace('/\b(?:demam|flu|batuk|pilek|pusing|mual|muntah|diare|nyeri|luka|cedera|gejala)\b.*$/iu', '[detail kesehatan disembunyikan]', $message) ?? $message;
 
         return trim(mb_substr($message, 0, 500));
     }
