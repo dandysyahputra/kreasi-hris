@@ -472,7 +472,7 @@ class LeaveRequestFormTest extends TestCase
 
         $this->assertSame('private', $document->disk);
         $this->assertSame('surat.pdf', $document->original_name);
-        Storage::disk('private')->assertExists($document->path);
+        $this->assertTrue(Storage::disk('private')->exists($document->path));
         $this->assertDatabaseHas('leave_requests', [
             'employee_id' => $employee->id,
             'attachment_document_id' => $document->id,
@@ -536,7 +536,7 @@ class LeaveRequestFormTest extends TestCase
 
         $this->assertDatabaseCount('documents', 0);
         $this->assertDatabaseCount('leave_requests', 0);
-        Storage::disk('private')->assertDirectoryEmpty('leave-attachments');
+        $this->assertSame([], Storage::disk('private')->allFiles('leave-attachments'));
     }
 
     public function test_summary_uses_domain_preview_metrics(): void
